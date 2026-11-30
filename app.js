@@ -528,70 +528,14 @@ resumeLinks.forEach(link => link.addEventListener("click", event => {
   if (!resumeDialog.open) resumeDialog.showModal();
 }));
 resumeDialog?.querySelector(".resume-dialog-close")?.addEventListener("click", () => resumeDialog.close());
-const detectResumeBrowser = (ua) => {
-  if (/KAKAOTALK/i.test(ua)) return "KakaoTalk in-app browser";
-  if (/Instagram/i.test(ua)) return "Instagram in-app browser";
-  if (/FBAN|FBAV/i.test(ua)) return "Facebook in-app browser";
-  if (/LinkedInApp/i.test(ua)) return "LinkedIn in-app browser";
-  if (/NAVER/i.test(ua)) return "Naver in-app browser";
-  if (/Line\//i.test(ua)) return "LINE in-app browser";
-  if (/Edg\//i.test(ua)) return "Microsoft Edge";
-  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
-  if (/OPR\//i.test(ua)) return "Opera";
-  if (/Firefox\//i.test(ua)) return "Firefox";
-  if (/Chrome\//i.test(ua)) return "Chrome";
-  if (/Safari\//i.test(ua)) return "Safari";
-  return "Other";
-};
-const detectResumeOS = (ua) => {
-  if (/Windows/i.test(ua)) return "Windows";
-  if (/Android/i.test(ua)) return "Android";
-  if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
-  if (/Mac OS X|Macintosh/i.test(ua)) return "macOS";
-  if (/Linux/i.test(ua)) return "Linux";
-  return "Other";
-};
-
 resumeForm?.addEventListener("submit", event => {
   event.preventDefault();
   if (!resumeDialog?.open) return;
   const name = resumeForm.elements.namedItem("name")?.value.trim().slice(0, 150) || "";
   const role = resumeForm.elements.namedItem("role")?.value.trim().slice(0, 150) || "";
-  const ua = navigator.userAgent || "";
-  let referrer = "Direct or unavailable";
-  try { if (document.referrer) referrer = new URL(document.referrer).origin; } catch {}
-  const payload = {
-    _subject: "Portfolio resume download",
-    _template: "table",
-    name: name || "Not provided",
-    role: role || "Not provided",
-    event: "Resume download requested",
-    downloaded_at: new Date().toISOString(),
-    browser_or_app: detectResumeBrowser(ua),
-    operating_system: detectResumeOS(ua),
-    device_type: navigator.userAgentData?.mobile || /Mobi|Android|iPhone|iPad/i.test(ua) ? "Mobile" : "Desktop",
-    language: navigator.language || "Unknown",
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown",
-    referring_page: referrer,
-    page: location.origin + location.pathname
-  };
-  // Preserve the user gesture and never delay the PDF for email delivery.
-  // No notification is sent from offline HTML copies.
-  let ownerMode=window.__portfolioOwnerMode===true;
-  try { ownerMode=ownerMode || localStorage.getItem("portfolio:owner-mode")==="1"; } catch {}
-  if (!ownerMode && location.protocol === "https:" && location.hostname === "sihunwang-skala.github.io" && location.pathname.startsWith("/sihunwang-portfolio/")) {
-    try {
-      void fetch("https://formsubmit.co/ajax/swwk10@gmail.com", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
-        keepalive: true
-      }).then(async response => {
-        const result = await response.json();
-        if (!response.ok || result.success === "false" || result.success === false) console.warn("Resume notification rejected");
-      }).catch(() => console.warn("Resume notification unavailable"));
-    } catch {}
-  }
+  // A single notification pipeline applies the owner's exclusion and analytics preference.
+  // The PDF download never depends on the notification network request.
+  try { window.__portfolioAnalytics?.resumeDownload(name, role); } catch {}
   resumeDialog.close();
   resumeDownload();
 });
