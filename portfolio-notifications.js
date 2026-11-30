@@ -1,4 +1,4 @@
-/* Consent-based portfolio analytics. Random browser IDs; no fingerprinting. */
+/* Minimal cookieless counts by default; detailed visitor IDs only on opt-in. */
 (function installPortfolioNotifications(w) {
   const d=w.document,n=w.navigator,l=w.location;
   if(l.protocol!=="https:" || l.hostname!=="sihunwang-skala.github.io" || !l.pathname.startsWith("/sihunwang-portfolio/") || w.__portfolioNotifications) return;
@@ -42,6 +42,8 @@
   let consent=load(CONSENT), state=load(STATE), running=false, started=false;
   const isOwner=()=>{try{return w.localStorage.getItem(ownerKey)==="1"}catch{return w.__portfolioOwnerMode===true}};
   const permitted=()=>!isOwner()&&!blocked()&&consent?.choice==="allow"&&Date.now()-consent.at<RETENTION;
+  const basicPermitted=()=>!isOwner()&&!blocked()&&consent?.choice!=="deny";
+  const canTrack=()=>permitted()||basicPermitted();
   const clearState=()=>{state=null;erase(STATE)};
   if(!permitted())clearState();
   const randomId=()=>{
@@ -69,9 +71,34 @@
     return ["linkedin","github","email","chatgpt","wanted","jumpit","saramin","jobkorea","direct"].includes(val)?val:"Unspecified";
   };
   const transport=fields=>{
-    try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true}).catch(()=>{})}catch{}
+    try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"}).catch(()=>{})}catch{}
   };
   const iso=t=>new Date(t).toISOString();
+  // Basic events contain no identifier, event sequence, exact client timestamp or stored history.
+  // Referrers are grouped into common channels instead of reporting arbitrary hostnames.
+  const basicSource=()=>{
+    const u=d.referrer?parse(d.referrer,l.href):null;
+    if(!u)return "Direct or unavailable";
+    if(u.origin===l.origin)return "Internal navigation";
+    const host=u.hostname.toLowerCase();
+    const channels={"linkedin.com":"LinkedIn","github.com":"GitHub","google.com":"Google","google.co.kr":"Google","naver.com":"Naver","daum.net":"Daum","bing.com":"Bing","chatgpt.com":"ChatGPT","wanted.co.kr":"Wanted","jumpit.saramin.co.kr":"Jumpit","saramin.co.kr":"Saramin","jobkorea.co.kr":"JobKorea"};
+    for(const [domain,label] of Object.entries(channels))if(host===domain||host.endsWith("."+domain))return label;
+    return "Other external site";
+  };
+  const basicRecord=(type,detail,extra={})=>{
+    if(!basicPermitted())return false;
+    const fields={_subject:"Portfolio | Basic analytics | "+iso(Date.now()).slice(0,10),_template:"table",
+      mode:"Basic counts (not a visitor ID)",event:type,detail,page,
+      referring_channel:basicSource(),campaign_source:campaign(),
+      device_type:device,count:"1"};
+    if(type==="Page engagement"){
+      const t=Math.max(0,Number(extra.visible_seconds_delta)||0);
+      fields.visible_time_range=t<30?"10–29 sec":t<60?"30–59 sec":t<180?"1–2 min":t<600?"3–9 min":"10+ min";
+      fields.scroll_depth_range=String(Math.min(100,Math.floor((Number(extra.max_scroll_percent)||0)/25)*25))+"%+";
+    }
+    // Never include voluntary name/role in basic analytics, or infer a visitor ID.
+    transport(fields);return true;
+  };
   const sessionState=(passive=false)=>{
     if(!running||!permitted())return null;
     const now=Date.now(), stored=load(STATE);
@@ -91,7 +118,8 @@
     return {state,session:state.session,fresh};
   };
   const record=(type,detail,extra={},passive=false)=>{
-    if(!running||!permitted())return false;
+    if(!running||!canTrack())return false;
+    if(!permitted())return basicRecord(type,detail,extra);
     try{
       const x=sessionState(passive);if(!x)return false;
       const {state:s,session:t,fresh}=x;
@@ -138,7 +166,7 @@
   const dedup=new Map();
   const allow=(key,ms)=>{const now=Date.now();if(now-(dedup.get(key)||0)<ms)return false;dedup.set(key,now);return true};
   const onClick=e=>{
-    if(!running||!permitted()||!e.isTrusted||(e.type==="auxclick"&&e.button!==1)||(e.type==="click"&&e.button!==0))return;
+    if(!running||!canTrack()||!e.isTrusted||(e.type==="auxclick"&&e.button!==1)||(e.type==="click"&&e.button!==0))return;
     const a=e.target?.closest?.("a[href]");if(!a)return;
     const u=parse(a.href,l.href);if(!u)return;
     if(u.origin===l.origin && /\/Resume_Sihun_Wang\.pdf$/i.test(u.pathname) && a.hasAttribute("download")){
@@ -161,7 +189,7 @@
   let observer=null,visibleStart=null,visibleMs=0,reportedSeconds=0,depth=0;
   const nowMs=()=>w.performance?.now?.()??Date.now();
   const onScroll=()=>{
-    if(!running||!permitted())return;
+    if(!running||!canTrack())return;
     const root=d.documentElement, distance=Math.max(0,root.scrollHeight-w.innerHeight);
     if(distance>0)depth=Math.max(depth,Math.min(100,Math.round((w.scrollY||0)/distance*100)));
   };
@@ -169,12 +197,12 @@
   const engagement=()=>{
     updateVisible();
     const total=Math.floor(visibleMs/1000),delta=total-reportedSeconds;
-    if(running&&permitted()&&delta>=10){
+    if(running&&canTrack()&&delta>=10){
       if(record("Page engagement",page,{page_visible_seconds:String(total),visible_seconds_delta:String(delta),max_scroll_percent:String(depth)},true))reportedSeconds=total;
     }
   };
   const visibility=()=>{
-    if(!running||!permitted())return;
+    if(!running||!canTrack())return;
     if(d.visibilityState==="hidden"){engagement();for(const timer of sectionTimers.values())w.clearTimeout(timer);sectionTimers.clear()}
     else if(visibleStart===null)visibleStart=nowMs();
   };
@@ -184,9 +212,9 @@
     sectionTimers.clear();sectionSeen.clear();dedup.clear();
   };
   const start=()=>{
-    if(running||!permitted())return;
-    // Validate storage and cryptographic randomness before recording any event.
-    try{if(!w.crypto?.getRandomValues||!save(CONSENT,consent))return}catch{return}
+    if(running||!canTrack())return;
+    // Persistent storage and cryptographic randomness are needed only for opt-in visitor IDs.
+    if(permitted()){try{if(!w.crypto?.getRandomValues||!save(CONSENT,consent))return}catch{return}}
     running=true;visibleMs=0;reportedSeconds=0;depth=0;
     visibleStart=d.visibilityState==="hidden"?null:nowMs();
     record("Page view",page);
@@ -196,7 +224,7 @@
       d.addEventListener("click",onClick,true);d.addEventListener("auxclick",onClick,true);
       d.addEventListener("visibilitychange",visibility);
       w.addEventListener("pagehide",engagement);
-      w.addEventListener("pageshow",e=>{if(e.persisted&&running&&permitted()){visibleMs=0;reportedSeconds=0;depth=0;visibleStart=d.visibilityState==="hidden"?null:nowMs();record("Page view",page)}});
+      w.addEventListener("pageshow",e=>{if(e.persisted&&running&&canTrack()){visibleMs=0;reportedSeconds=0;depth=0;visibleStart=d.visibilityState==="hidden"?null:nowMs();record("Page view",page)}});
       w.addEventListener("scroll",onScroll,{passive:true});
     }
     if(typeof w.IntersectionObserver==="function"){
@@ -207,7 +235,7 @@
           if(!running||sectionSeen.has(id)||sectionTimers.has(id)||d.visibilityState==="hidden")continue;
           sectionTimers.set(id,w.setTimeout(()=>{
             sectionTimers.delete(id);
-            if(!running||!permitted()||d.visibilityState==="hidden")return;
+            if(!running||!canTrack()||d.visibilityState==="hidden")return;
             sectionSeen.add(id);record("Section viewed",sectionNames[id]||projects[id]);
           },2000));
         }
@@ -219,7 +247,8 @@
   w.__portfolioAnalytics={resumeDownload(name,role){
     if(isOwner())return;
     const fields={};if(name)fields.name=String(name).slice(0,150);if(role)fields.role=String(role).slice(0,150);
-    if(record("Resume download requested","Resume PDF",fields))return;
+    if(permitted()&&record("Resume download requested","Resume PDF",fields))return;
+    if(basicPermitted())record("Resume download requested","Resume PDF");
     if(Object.keys(fields).length)transport({_subject:"Portfolio | Resume details voluntarily shared",_template:"table",event:"Resume details shared",...fields});
   }};
   // Small privacy preference control, available on every tracked page.
@@ -231,8 +260,7 @@
   const panel=d.createElement("div");panel.id="panel";panel.setAttribute("role","region");
   const settings=d.createElement("button");settings.id="settings";settings.type="button";
   root.append(panel,settings);d.body.append(ui);
-  let expanded=!consent||Date.now()-consent.at>=RETENTION;
-  if(blocked())expanded=false;
+  let expanded=false;
   const draw=()=>{
     const ko=d.documentElement.lang==="ko";
     settings.textContent=ko?"방문 분석 설정":"Analytics privacy";
@@ -240,20 +268,22 @@
     panel.hidden=!expanded;settings.hidden=expanded;
     panel.setAttribute("aria-label",ko?"방문 분석 설정":"Analytics privacy");
     panel.innerHTML=ko?
-      '<strong>선택적 방문 분석</strong><p>허용하면 무작위 브라우저 ID, 방문 횟수, 열람 순서, 링크 클릭, 대략적인 화면 표시 시간, 유입 사이트 및 기본 기기 정보를 저장하고 FormSubmit을 통해 포트폴리오 소유자에게 이메일로 전송합니다. 이름과 계정은 자동 수집하지 않습니다. 브라우저 기록은 마지막 방문 후 최대 180일간 유지되며 설정에서 철회할 수 있습니다. 이메일 기록은 별도로 보관될 수 있습니다.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit 개인정보 처리 안내</a></p><div id="actions"><button id="allow" type="button">허용</button><button id="deny" type="button">허용 안 함</button></div><p id="status"></p>':
-      '<strong>Optional visit analytics</strong><p>Allowing analytics stores a random browser ID, visit count, page and link activity, approximate visible time, referring site and basic device information, and emails these via FormSubmit to the portfolio owner. Names and account identities are not collected automatically. Browser history expires after up to 180 days of inactivity; you can withdraw here. Email records may be retained separately.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit privacy notice</a></p><div id="actions"><button id="allow" type="button">Allow</button><button id="deny" type="button">No thanks</button></div><p id="status"></p>';
+      '<strong>방문 분석 및 개인정보</strong><p>기본 분석은 쿠키나 방문자 ID 없이 페이지 조회, 링크 클릭, 유입 채널, 기기 유형, 대략적인 표시 시간 및 스크롤 범위를 집계하기 위한 이벤트를 FormSubmit을 통해 사이트 소유자에게 이메일로 전송합니다. FormSubmit은 통신 과정에서 IP 등 네트워크 정보를 처리할 수 있습니다.</p><p>상세 분석을 선택하면 무작위 브라우저 ID와 방문별 행동 순서가 추가됩니다. 브라우저 기록은 최대 180일간 유지되며 이메일 기록은 별도로 보관될 수 있습니다. 언제든 분석을 끌 수 있습니다.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit 개인정보 처리 안내</a></p><div id="actions"><button id="allow" type="button">상세 분석 허용</button><button id="basic" type="button">기본 분석만</button><button id="deny" type="button">모든 분석 끄기</button></div><p id="status"></p>':
+      '<strong>Analytics and privacy</strong><p>Basic analytics sends events for page and link counts, referring channel, device category, approximate visible time and scroll ranges via FormSubmit email to the site owner, without cookies or visitor IDs. FormSubmit may process IP and other network information during transmission.</p><p>Optional detailed analytics adds a random browser ID and visit history. Browser records are kept for up to 180 days; email records may be retained separately. You can disable all analytics at any time.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit privacy notice</a></p><div id="actions"><button id="allow" type="button">Allow detailed</button><button id="basic" type="button">Basic only</button><button id="deny" type="button">Disable all</button></div><p id="status"></p>';
     const status=panel.querySelector("#status");
-    status.textContent=blocked()?(ko?"브라우저 개인정보 보호 설정에 따라 분석이 비활성화되어 있습니다.":"Analytics disabled by browser privacy preference."):(permitted()?(ko?"현재 허용됨":"Currently allowed"):(ko?"현재 비활성화":"Currently disabled"));
+    status.textContent=blocked()?(ko?"브라우저 개인정보 보호 설정에 따라 분석이 비활성화되어 있습니다.":"Analytics disabled by browser privacy preference."):(permitted()?(ko?"상세 분석 허용됨":"Detailed analytics enabled"):basicPermitted()?(ko?"기본 분석만 사용 중":"Basic analytics only"):(ko?"모든 분석 비활성화":"All analytics disabled"));
     const yes=panel.querySelector("#allow");yes.disabled=blocked();
     const choose=choice=>{
       if(choice==="allow"&&blocked())return;
+      stop();
       consent={choice,at:Date.now()};
-      if(choice==="deny"){stop();clearState()}
+      if(choice!=="allow")clearState();
       const persisted=save(CONSENT,consent);
+      if(choice==="allow"&&!persisted)consent={choice:"basic",at:Date.now()};
       expanded=false;draw();
-      if(choice==="allow"&&persisted)start();
+      start();
     };
-    yes.onclick=()=>choose("allow");panel.querySelector("#deny").onclick=()=>choose("deny");
+    yes.onclick=()=>choose("allow");panel.querySelector("#basic").onclick=()=>choose("basic");panel.querySelector("#deny").onclick=()=>choose("deny");
   };
   settings.onclick=()=>{expanded=true;draw()};
   if(typeof w.MutationObserver==="function")new w.MutationObserver(draw).observe(d.documentElement,{attributes:true,attributeFilter:["lang"]});
@@ -264,7 +294,7 @@
     }
     if(e.key!==CONSENT&&e.key!==null)return;
     consent=load(CONSENT);
-    if(!permitted()){stop();clearState()}else start();
+    stop();if(!permitted())clearState();start();
     draw();
   });
   draw();start();
