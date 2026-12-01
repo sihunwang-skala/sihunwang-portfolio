@@ -24,6 +24,18 @@ python3 -m http.server 8000
 
 포트폴리오는 `http://localhost:8000/`, Health Agent Case Study는 `http://localhost:8000/health-agent/`에서 확인할 수 있습니다. 기술 보고서는 `http://localhost:8000/health-agent/report.pdf`에서 열립니다. 종료할 때는 `Ctrl+C`를 누릅니다.
 
+## 미리보기 검증
+
+저장소 루트에서 Python 3으로 smoke check를 실행합니다. 별도 패키지는 필요하지 않습니다.
+
+```bash
+python3 scripts/check_preview.py
+```
+
+스크립트는 loopback 포트에 임시 서버를 열어 `/`, `/health-agent/`, `/health-agent/report.pdf`의 HTTP 200 응답과 예상 media type을 검사하고, 보고서의 PDF signature를 확인합니다. 필수 파일이나 응답이 올바르지 않으면 오류로 종료하며 서버를 정리합니다.
+
+[Local preview smoke check](.github/workflows/preview.yml)는 `main` push, PR 및 수동 실행에서 같은 명령을 수행합니다. 통과 결과는 해당 로컬 경로의 응답을 확인한 것입니다. 브라우저 JavaScript, 화면 배치, 외부 서비스와 보고서 내용은 별도로 검토해야 합니다.
+
 ## 이력서 다운로드 개인정보 안내
 
 이력서 다운로드 과정의 제한적 데이터 처리는 [Privacy Notice](PRIVACY.md)에 정리했습니다.

@@ -24,6 +24,18 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000/` for the portfolio and `http://localhost:8000/health-agent/` for the Health Agent case study. The case study's report is available at `http://localhost:8000/health-agent/report.pdf`. Stop the server with `Ctrl+C`.
 
+## Preview validation
+
+Run the smoke check from the repository root with Python 3; no third-party packages are required:
+
+```bash
+python3 scripts/check_preview.py
+```
+
+The script starts a temporary server on a loopback port, checks HTTP 200 and the expected media type for `/`, `/health-agent/`, and `/health-agent/report.pdf`, and verifies the report's PDF signature. It exits with an error if a required file or response is invalid, then shuts down the server.
+
+[Local preview smoke check](.github/workflows/preview.yml) runs the same command on pushes to `main`, pull requests, and manual dispatches. Passing this check confirms these local routes only; browser JavaScript, visual layout, external services, and report contents require separate review.
+
 ## Resume download privacy
 
 The resume-download flow and its limited data handling are described in the [Privacy Notice](PRIVACY.md).
