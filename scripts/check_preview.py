@@ -15,6 +15,7 @@ from urllib.request import urlopen
 
 ROUTES = (
     ("/", "index.html", "text/html"),
+    ("/resume/", "resume/index.html", "text/html"),
     ("/health-agent/", "health-agent/index.html", "text/html"),
     ("/health-agent/report.pdf", "health-agent/report.pdf", "application/pdf"),
 )
