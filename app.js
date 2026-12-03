@@ -547,10 +547,29 @@ document.querySelectorAll("[data-resume-viewer]").forEach(viewer => {
   const image = page?.querySelector("img");
   if (!viewport || !page || !image) return;
   let zoom = 1, pinch = null, gestureZoom = null;
+  const minZoom = 1, maxZoom = 5;
+  const zoomIn = viewer.querySelector('[data-resume-zoom="in"]');
+  const zoomOut = viewer.querySelector('[data-resume-zoom="out"]');
+  const fit = viewer.querySelector("[data-resume-fit]");
+  const scale = viewer.querySelector("[data-resume-scale]");
+  const full = viewer.querySelector("[data-resume-fullscreen]");
+  const fullDialog = document.createElement("dialog");
+  fullDialog.className = "resume-fullscreen-dialog";
+  fullDialog.setAttribute("aria-label", "Resume");
+  const placeholder = document.createComment("resume viewer position");
+  let originalOverflow = "", originalBodyOverflow = "";
   // US Letter at 96 CSS pixels per inch. Fit narrower screens at the initial scale.
-  const render = () => { page.style.width = (Math.min(816, viewport.clientWidth || 816) * zoom) + "px"; };
+  const render = () => {
+    if (!viewport.clientWidth) return;
+    viewer.classList.toggle("is-zoomed", zoom > 1.001);
+    const width = (Math.min(816, viewport.clientWidth) * zoom) + "px";
+    if (page.style.width !== width) page.style.width = width;
+    if (scale) scale.textContent = Math.round(zoom * 100) + "%";
+    if (zoomIn) zoomIn.disabled = zoom >= maxZoom - 0.001;
+    if (zoomOut) zoomOut.disabled = zoom <= minZoom + 0.001;
+  };
   const zoomAt = (next, x, y) => {
-    const value = Math.max(0.6, Math.min(3, next));
+    const value = Math.max(minZoom, Math.min(maxZoom, next));
     if (Math.abs(value - zoom) < 0.0001) return false;
     const before = page.getBoundingClientRect();
     if (!before.width || !before.height) return false;
@@ -563,6 +582,56 @@ document.querySelectorAll("[data-resume-viewer]").forEach(viewer => {
     viewport.scrollTop += after.top + ry * after.height - y;
     return true;
   };
+  const zoomCenter = value => {
+    const r = viewport.getBoundingClientRect();
+    zoomAt(value, r.left + r.width / 2, r.top + r.height / 2);
+  };
+  zoomIn?.addEventListener("click", () => zoomCenter(zoom * 1.35));
+  zoomOut?.addEventListener("click", () => zoomCenter(zoom / 1.35));
+  fit?.addEventListener("click", () => {
+    zoomCenter(1);
+    viewport.scrollLeft = 0;
+  });
+  const translateControls = () => {
+    const ko = document.documentElement.lang === "ko";
+    if (full) full.textContent = fullDialog.open ? (ko ? "닫기" : "Close") : (ko ? "전체 화면" : "Full screen");
+    if (zoomIn) zoomIn.setAttribute("aria-label", ko ? "확대" : "Zoom in");
+    if (zoomOut) zoomOut.setAttribute("aria-label", ko ? "축소" : "Zoom out");
+    if (scale) scale.setAttribute("aria-label", ko ? "확대 배율" : "Zoom level");
+  };
+  full?.addEventListener("click", () => {
+    if (fullDialog.open) { fullDialog.close(); return; }
+    if (typeof fullDialog.showModal !== "function") return;
+    const x = viewport.scrollLeft, y = viewport.scrollTop;
+    viewer.before(placeholder);
+    document.body.append(fullDialog);
+    fullDialog.append(viewer);
+    originalOverflow = document.documentElement.style.overflow;
+    originalBodyOverflow = document.body.style.overflow;
+    fullDialog.showModal();
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    render();
+    viewport.scrollLeft = x;
+    viewport.scrollTop = y;
+    translateControls();
+    full.focus({preventScroll:true});
+  });
+  fullDialog.addEventListener("close", () => {
+    const x = viewport.scrollLeft, y = viewport.scrollTop;
+    placeholder.replaceWith(viewer);
+    fullDialog.remove();
+    document.documentElement.style.overflow = originalOverflow;
+    document.body.style.overflow = originalBodyOverflow;
+    render();
+    viewport.scrollLeft = x;
+    viewport.scrollTop = y;
+    translateControls();
+    full?.focus({preventScroll:true});
+  });
+  if (full && typeof fullDialog.showModal !== "function") full.hidden = true;
+  translateControls();
+  if (typeof MutationObserver === "function") new MutationObserver(translateControls).observe(document.documentElement, {attributes:true,attributeFilter:["lang"]});
   // Do not cancel ordinary wheel or two-finger scrolling.
   // Chromium/Firefox trackpad pinch is normally delivered as a Ctrl-wheel event.
   viewport.addEventListener("wheel", e => {
@@ -595,8 +664,11 @@ document.querySelectorAll("[data-resume-viewer]").forEach(viewer => {
     y:(touches[0].clientY+touches[1].clientY)/2
   });
   viewport.addEventListener("touchstart", e => {
-    if (e.touches.length === 2) pinch = touchInfo(e.touches);
-  }, {passive:true});
+    if (e.touches.length === 2) {
+      if (e.cancelable) e.preventDefault();
+      pinch = touchInfo(e.touches);
+    }
+  }, {passive:false});
   viewport.addEventListener("touchmove", e => {
     if (e.touches.length !== 2 || !pinch) return;
     if (e.cancelable) e.preventDefault();
