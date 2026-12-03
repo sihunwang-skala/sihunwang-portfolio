@@ -67,14 +67,14 @@ html[data-theme="dark"] body.v2-home .v2-editorial-detail,html[data-theme="dark"
 <script src="./portfolio-notifications.js?v=7" defer></script>
 <style id="resume-contained-viewer-style">
 /* The resume is a normal, full-height document. Native browser pinch zoom stays enabled. */
-.v2-resume-preview [data-resume-viewer]{display:block!important;width:100%;min-width:0;box-sizing:border-box;border:0;border-radius:0;overflow:visible;background:transparent}
+body.v2-page .v2-resume-preview [data-resume-viewer]{display:block!important;width:100%;min-width:0;box-sizing:border-box;border:0;border-radius:0;overflow:visible;background:transparent}
 .v2-resume-preview .resume-document-page{position:relative;width:min(816px,100%);max-width:none;margin:0 auto;background:#fff;touch-action:auto}
-.v2-resume-preview [data-resume-viewer] .resume-document-page img{display:block;width:100%;max-width:none;min-width:0;height:auto;margin:0;background:#fff;-webkit-user-drag:none;touch-action:auto}
+body.v2-page .v2-resume-preview [data-resume-viewer] .resume-document-page img{display:block;width:100%;max-width:none;min-width:0;height:auto;margin:0;background:#fff;-webkit-user-drag:none;touch-action:auto}
 .v2-resume-preview .resume-document-link{position:absolute;display:block;z-index:1;cursor:pointer;background:transparent;text-decoration:none;touch-action:auto}
 .v2-resume-preview .resume-document-link:hover{background:rgba(60,100,180,.08)}
 .v2-resume-preview .resume-document-link:focus-visible{outline:2px solid #4674ba;outline-offset:1px}
 @media(max-width:820px){
- .v2-resume-preview [data-resume-viewer]{width:100vw;max-width:none;margin-inline:calc((100% - 100vw)/2)}
+ body.v2-page .v2-resume-preview [data-resume-viewer]{width:100vw;max-width:none;margin-inline:calc((100% - 100vw)/2)}
  .v2-resume-preview .resume-document-page{width:100%;margin:0}
 }
 </style>
