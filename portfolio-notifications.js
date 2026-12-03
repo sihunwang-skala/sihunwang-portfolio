@@ -1,4 +1,4 @@
-/* Minimal cookieless counts by default; detailed visitor IDs only on opt-in. */
+/* Cookieless event counts only. No persistent visitor IDs or visit history. */
 (function installPortfolioNotifications(w) {
   const d=w.document,n=w.navigator,l=w.location;
   if(l.protocol!=="https:" || l.hostname!=="sihunwang-skala.github.io" || !l.pathname.startsWith("/sihunwang-portfolio/") || w.__portfolioNotifications) return;
@@ -27,30 +27,20 @@
     }
   } catch {}
   w.__portfolioOwnerMode=owner;
-  if(owner || changed){
-    if(owner){try{w.localStorage.removeItem("portfolio:analytics-state-v1")}catch{}}
-    return;
-  }
+  // Remove legacy persistent visit history on the next page load, including owner visits.
+  try { w.localStorage.removeItem("portfolio:analytics-state-v1"); } catch {}
+  if(owner || changed) return;
 
   const endpoint="https://formsubmit.co/ajax/swwk10@gmail.com";
-  const CONSENT="portfolio:analytics-consent-v1",STATE="portfolio:analytics-state-v1";
-  const HALF_HOUR=30*60*1000, RETENTION=180*86400000, MAX_TRAIL=16;
+  const CONSENT="portfolio:analytics-consent-v1";
   const blocked=()=>n.globalPrivacyControl===true || n.doNotTrack==="1" || w.doNotTrack==="1";
-  const load=k=>{try{return JSON.parse(w.localStorage.getItem(k)||"null")}catch{return null}};
-  const save=(k,v)=>{try{w.localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-  const erase=k=>{try{w.localStorage.removeItem(k)}catch{}};
-  let consent=load(CONSENT), state=load(STATE), running=false, started=false;
   const isOwner=()=>{try{return w.localStorage.getItem(ownerKey)==="1"}catch{return w.__portfolioOwnerMode===true}};
-  const permitted=()=>!isOwner()&&!blocked()&&consent?.choice==="allow"&&Date.now()-consent.at<RETENTION;
-  const basicPermitted=()=>!isOwner()&&!blocked()&&consent?.choice!=="deny";
-  const canTrack=()=>permitted()||basicPermitted();
-  const clearState=()=>{state=null;erase(STATE)};
-  if(!permitted())clearState();
-  const randomId=()=>{
-    if(typeof w.crypto?.randomUUID==="function")return w.crypto.randomUUID();
-    const bytes=new Uint8Array(16);w.crypto.getRandomValues(bytes);
-    return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
-  };
+  // Preserve an existing opt-out, but remove obsolete allow/basic consent records.
+  const readDenied=()=>{try{return JSON.parse(w.localStorage.getItem(CONSENT)||"null")?.choice==="deny"}catch{return false}};
+  let denied=readDenied(), running=false, started=false;
+  if(!denied){try{w.localStorage.removeItem(CONSENT)}catch{}}
+  const basicPermitted=()=>!isOwner()&&!blocked()&&!denied;
+  const canTrack=basicPermitted;
   const pages={home:"Home",about:"About",experience:"Experience",projects:"Projects",education:"Education",awards:"Awards & Contribution",resume:"Resume","health-agent":"Health Agent","l10n-agent":"L10n Quality Agent"};
   const path=l.pathname.replace(/^\/sihunwang-portfolio\//,"").replace(/index\.html$/,"").replace(/\/$/,"");
   const page=pages[path||"home"]||"Portfolio";
@@ -66,7 +56,6 @@
   const primaryLanguage=()=>{const lang=String(n.language||"").split("-")[0].toLowerCase();return ["ko","en","ja","zh","es","fr","de","pt","it","ru","vi","id","th","ar","hi"].includes(lang)?lang:"Other/unknown"};
   const siteLanguage=()=>d.documentElement.lang==="ko"?"ko":"en";
   const parse=(s,base)=>{try{return new w.URL(s,base)}catch{return null}};
-  const source=()=>{const u=d.referrer?parse(d.referrer,l.href):null;return u?(u.origin===l.origin?"Internal navigation":u.hostname):"Direct or unavailable"};
 
   const campaign=()=>{
     const u=parse(l.href,l.href);
@@ -103,52 +92,7 @@
     // Never include voluntary name/role in basic analytics, or infer a visitor ID.
     transport(fields);return true;
   };
-  const sessionState=(passive=false)=>{
-    if(!running||!permitted())return null;
-    const now=Date.now(), stored=load(STATE);
-    if(stored?.visitorId && stored.lastSeen && now-stored.lastSeen<RETENTION)state=stored;
-    if(!state?.visitorId || now-state.lastSeen>=RETENTION){
-      if(passive)return null;
-      state={visitorId:randomId(),firstSeen:now,lastSeen:now,visits:0,session:null};
-    }
-    const fresh=!state.session || now-state.session.lastActivity>=HALF_HOUR;
-    if(fresh){
-      if(passive)return null;
-      state.visits++;
-      state.session={id:randomId(),started:now,lastActivity:now,entryPage:page,referrer:source(),campaign:campaign(),sequence:0,pageViews:0,projectClicks:0,resumeDownloads:0,visibleSeconds:0,trail:[]};
-    }
-    state.lastSeen=now;
-    state.session.lastActivity=now;
-    return {state,session:state.session,fresh};
-  };
-  const record=(type,detail,extra={},passive=false)=>{
-    if(!running||!canTrack())return false;
-    if(!permitted())return basicRecord(type,detail,extra);
-    try{
-      const x=sessionState(passive);if(!x)return false;
-      const {state:s,session:t,fresh}=x;
-      if(type==="Page view"&&fresh)type="Website visit";
-      if(type==="Page view"||type==="Website visit")t.pageViews++;
-      if(type==="Project click")t.projectClicks++;
-      if(type==="Resume download requested"||type==="Resume download click")t.resumeDownloads++;
-      if(type==="Page engagement")t.visibleSeconds+=Number(extra.visible_seconds_delta)||0;
-      t.sequence++;
-      t.trail.push(iso(Date.now()).slice(11,19)+" UTC | "+type+" | "+detail);
-      t.trail=t.trail.slice(-MAX_TRAIL);
-      // If persistent storage is unavailable, do not pretend to identify repeat visitors.
-      if(!save(STATE,s)){running=false;clearState();return false}
-      transport({_subject:"Portfolio | Visitor "+s.visitorId,_template:"table",
-        event:type,detail,visitor_id:s.visitorId,visitor_status:s.visits===1?"First visit":"Returning",
-        visit_count:String(s.visits),first_seen:iso(s.firstSeen),session_id:t.id,
-        session_started:iso(t.started),event_sequence:String(t.sequence),occurred_at:iso(Date.now()),
-        page,entry_page:t.entryPage,referring_site:t.referrer,campaign_source:t.campaign,
-        device_type:device,operating_system:os,browser_or_app:browser,browser_language:n.language||"Unknown",
-        session_page_views:String(t.pageViews),session_project_clicks:String(t.projectClicks),
-        session_resume_requests:String(t.resumeDownloads),session_visible_seconds_estimate:String(t.visibleSeconds),
-        recent_events:t.trail.join("\n"),...extra});
-      return true;
-    }catch{return false}
-  };
+  const record=(type,detail,extra={})=>running&&basicPermitted()?basicRecord(type,detail,extra):false;
   const targetProject=(anchor,url)=>{
     const card=anchor.closest("[id^='proj-']");
     if(card&&projects[card.id])return projects[card.id];
@@ -217,8 +161,6 @@
   };
   const start=()=>{
     if(running||!canTrack())return;
-    // Persistent storage and cryptographic randomness are needed only for opt-in visitor IDs.
-    if(permitted()){try{if(!w.crypto?.getRandomValues||!save(CONSENT,consent))return}catch{return}}
     running=true;visibleMs=0;reportedSeconds=0;depth=0;
     visibleStart=d.visibilityState==="hidden"?null:nowMs();
     record("Page view",page);
@@ -251,63 +193,14 @@
   w.__portfolioAnalytics={resumeDownload(name,role){
     if(isOwner())return;
     const fields={};if(name)fields.name=String(name).slice(0,150);if(role)fields.role=String(role).slice(0,150);
-    if(permitted()&&record("Resume download requested","Resume PDF",fields))return;
     if(basicPermitted())record("Resume download requested","Resume PDF");
     if(Object.keys(fields).length)transport({_subject:"Portfolio | Resume details voluntarily shared",_template:"table",event:"Resume details shared",...fields});
   }};
-  // Small privacy preference control, available on every tracked page.
-  const ui=d.createElement("div");ui.id="portfolio-analytics-preferences";
-  const root=ui.attachShadow({mode:"open"});
-  const style=d.createElement("style");
-  style.textContent=`#invite{width:min(305px,calc(100vw - 28px));box-sizing:border-box;background:#fff;color:#15191f;border:1px solid #d3d7dd;border-radius:8px;padding:10px 12px;box-shadow:0 2px 10px #0001;margin-bottom:6px}#invite[hidden]{display:none}#invite p{margin:0 0 8px;font-size:12px;line-height:1.45}#invite .choices{display:flex;gap:8px}#invite button{flex:1;background:#fff;color:#18212b;border:1px solid #bec5cc;border-radius:5px;padding:6px 8px;font-size:12px}#invite .details{display:inline-block;margin-top:6px;border:0;padding:0;background:transparent;text-decoration:underline;color:#59616b;font-size:11px}:host{position:fixed;z-index:2147480000;right:14px;bottom:14px;font:13px/1.5 system-ui,sans-serif;color:#15191f}button,a{font:inherit}button{cursor:pointer}#settings{border:1px solid #bbc1c9;background:#fff;color:#313945;border-radius:6px;padding:4px 9px;font-size:12px;box-shadow:0 1px 5px #0001}#panel{width:min(330px,calc(100vw - 28px));box-sizing:border-box;background:#fff;color:#15191f;border:1px solid #d3d7dd;border-radius:9px;padding:14px;box-shadow:0 3px 16px #0002}#panel[hidden]{display:none}#panel p{margin:0 0 10px}#panel strong{display:block;margin-bottom:5px}#actions{display:flex;gap:8px;flex-wrap:wrap}#actions button{border:1px solid #bec5cc;border-radius:5px;padding:6px 10px;background:#fff;color:#15191f}#allow{background:#fff;color:#15191f}#status{font-size:12px;color:#59616b}a{color:#245b9b}button:focus-visible{outline:2px solid #245b9b;outline-offset:2px}`;
-  root.append(style);
-  const panel=d.createElement("div");panel.id="panel";panel.setAttribute("role","region");
-  const settings=d.createElement("button");settings.id="settings";settings.type="button";
-  const invite=d.createElement("div");invite.id="invite";invite.setAttribute("role","region");
-  root.append(invite,panel,settings);d.body.append(ui);
-  let expanded=false, invitation=!blocked()&&(!consent||(consent.choice==="allow"&&!permitted()));
-  const draw=()=>{
-    const ko=d.documentElement.lang==="ko";
-    settings.textContent=ko?"방문 분석 설정":"Analytics privacy";
-    settings.setAttribute("aria-expanded",String(expanded));
-    panel.hidden=!expanded;invite.hidden=expanded||!invitation;settings.hidden=expanded||invitation;
-    invite.setAttribute("aria-label",ko?"선택적 방문 분석":"Optional visit analytics");
-    invite.innerHTML=ko?
-      '<p>포트폴리오 개선을 위해 무작위 브라우저 ID를 저장하고(최대 180일), 재방문 및 열람 기록을 소유자에게 이메일로 보내도 될까요? 선택 사항입니다.</p><div class="choices"><button id="yes" type="button">허용</button><button id="no" type="button">기본 분석만</button></div><button class="details" id="more" type="button">개인정보 및 설정</button>':
-      '<p>May I store a random browser ID (up to 180 days) and email visit and page activity to the site owner? Optional.</p><div class="choices"><button id="yes" type="button">Allow</button><button id="no" type="button">Basic only</button></div><button class="details" id="more" type="button">Privacy and settings</button>';
-    panel.setAttribute("aria-label",ko?"방문 분석 설정":"Analytics privacy");
-    panel.innerHTML=ko?
-      '<strong>방문 분석 및 개인정보</strong><p>기본 분석은 쿠키나 방문자 ID 없이 페이지 조회, 링크 클릭, 유입 채널, 기기 유형, OS, 브라우저/앱, 기본 언어, 사이트 언어, 분 단위 시간, 대략적인 표시 시간 및 스크롤 범위를 집계하기 위한 이벤트를 FormSubmit을 통해 사이트 소유자에게 이메일로 전송합니다. FormSubmit은 통신 과정에서 IP 등 네트워크 정보를 처리할 수 있습니다.</p><p>상세 분석을 선택하면 무작위 브라우저 ID와 방문별 행동 순서가 추가되며 사이트 소유자에게 이메일로 전송됩니다. 브라우저 기록은 최대 180일간 유지되며 이메일 기록은 별도로 보관될 수 있습니다. 언제든 분석을 끌 수 있습니다.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit 개인정보 처리 안내</a></p><div id="actions"><button id="allow" type="button">상세 분석 허용</button><button id="basic" type="button">기본 분석만</button><button id="deny" type="button">모든 분석 끄기</button></div><p id="status"></p>':
-      '<strong>Analytics and privacy</strong><p>Basic analytics sends events for page and link counts, referring channel, device category, OS, browser/app, primary language, site language, minute-level time, approximate visible time and scroll ranges via FormSubmit email to the site owner, without cookies or visitor IDs. FormSubmit may process IP and other network information during transmission.</p><p>Optional detailed analytics adds a random browser ID and visit history sent to the site owner by email. Browser records are kept for up to 180 days; email records may be retained separately. You can disable all analytics at any time.</p><p><a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noopener noreferrer">FormSubmit privacy notice</a></p><div id="actions"><button id="allow" type="button">Allow detailed</button><button id="basic" type="button">Basic only</button><button id="deny" type="button">Disable all</button></div><p id="status"></p>';
-    const status=panel.querySelector("#status");
-    status.textContent=blocked()?(ko?"브라우저 개인정보 보호 설정에 따라 분석이 비활성화되어 있습니다.":"Analytics disabled by browser privacy preference."):(permitted()?(ko?"상세 분석 허용됨":"Detailed analytics enabled"):basicPermitted()?(ko?"기본 분석만 사용 중":"Basic analytics only"):(ko?"모든 분석 비활성화":"All analytics disabled"));
-    const yes=panel.querySelector("#allow");yes.disabled=blocked();
-    const choose=choice=>{
-      if(choice==="allow"&&blocked())return;
-      stop();
-      consent={choice,at:Date.now()};
-      if(choice!=="allow")clearState();
-      const persisted=save(CONSENT,consent);
-      if(choice==="allow"&&!persisted)consent={choice:"basic",at:Date.now()};
-      invitation=false;expanded=false;draw();
-      start();
-    };
-    yes.onclick=()=>choose("allow");panel.querySelector("#basic").onclick=()=>choose("basic");panel.querySelector("#deny").onclick=()=>choose("deny");
-    invite.querySelector("#yes").onclick=()=>choose("allow");invite.querySelector("#no").onclick=()=>choose("basic");
-    invite.querySelector("#more").onclick=()=>{expanded=true;draw()};
-  };
-  settings.onclick=()=>{expanded=true;draw()};
-  if(typeof w.MutationObserver==="function")new w.MutationObserver(draw).observe(d.documentElement,{attributes:true,attributeFilter:["lang"]});
   w.addEventListener("storage",e=>{
-    if(e.key===ownerKey){
-      if(isOwner()){stop();clearState();ui.remove()}
-      return;
-    }
+    if(e.key===ownerKey&&isOwner()){stop();return}
     if(e.key!==CONSENT&&e.key!==null)return;
-    consent=load(CONSENT);
-    invitation=!blocked()&&(!consent||(consent.choice==="allow"&&!permitted()));
-    stop();if(!permitted())clearState();start();
-    draw();
+    denied=readDenied();
+    if(!canTrack())stop();else start();
   });
-  draw();start();
+  start();
 })(window);
