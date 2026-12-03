@@ -342,7 +342,7 @@ function renderIntroText() {
   armReveal(target);
 }
 
-const themeToggle = document.querySelector("[data-theme-toggle]");
+const themeToggles = document.querySelectorAll("[data-theme-toggle]");
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 let currentLanguage = "en";
 let currentTheme = localStorage.getItem("portfolio-theme") || (window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light");
@@ -353,18 +353,18 @@ const SUN_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="t
 const updateTheme = (theme) => {
   currentTheme = theme === "dark" ? "dark" : "light";
   document.documentElement.dataset.theme = currentTheme;
-  themeToggle?.setAttribute("aria-pressed", String(currentTheme === "dark"));
-  if (themeToggle) {
+  themeToggles.forEach(themeToggle => {
+    themeToggle.setAttribute("aria-pressed", String(currentTheme === "dark"));
     const label = copy[currentLanguage][currentTheme === "dark" ? "themeLight" : "themeDark"];
     themeToggle.setAttribute("aria-label", label);
     themeToggle.title = label;
     themeToggle.innerHTML = currentTheme === "dark" ? SUN_ICON : MOON_ICON;
-  }
+  });
   themeColorMeta?.setAttribute("content", currentTheme === "dark" ? "#0b1220" : "#ffffff");
   localStorage.setItem("portfolio-theme", currentTheme);
 };
 
-themeToggle?.addEventListener("click", () => updateTheme(currentTheme === "dark" ? "light" : "dark"));
+themeToggles.forEach(button => button.addEventListener("click", () => updateTheme(currentTheme === "dark" ? "light" : "dark")));
 
 const getSlideCollection = (name, language = currentLanguage) => {
   const collection = slideCollections[name];
