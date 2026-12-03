@@ -1,4 +1,4 @@
-/* Cookieless event counts only. No persistent visitor IDs or visit history. */
+/* Cookieless tab-session analytics; no persistent visitor ID. */
 (function installPortfolioNotifications(w) {
   const d=w.document,n=w.navigator,l=w.location;
   if(l.protocol!=="https:" || l.hostname!=="sihunwang-skala.github.io" || !l.pathname.startsWith("/sihunwang-portfolio/") || w.__portfolioNotifications) return;
@@ -41,6 +41,21 @@
   if(!denied){try{w.localStorage.removeItem(CONSENT)}catch{}}
   const basicPermitted=()=>!isOwner()&&!blocked()&&!denied;
   const canTrack=basicPermitted;
+  const SESSION="portfolio:tab-session-v2", IDLE=30*60*1000, MAX_AGE=4*60*60*1000;
+  let memorySession=null;
+  const clearSession=()=>{memorySession=null;try{w.sessionStorage.removeItem(SESSION)}catch{}};
+  const getSession=()=>{
+    if(!canTrack())return null;
+    const now=Date.now();let x=memorySession;
+    try{x=JSON.parse(w.sessionStorage.getItem(SESSION)||"null")||x}catch{}
+    if(!x?.id||now-x.last>=IDLE||now-x.start>=MAX_AGE){
+      if(!w.crypto?.randomUUID)return null;
+      x={id:w.crypto.randomUUID(),start:now,last:now,seq:0,pageViews:0,visibleSeconds:0,projectClicks:0};
+    }
+    x.last=now;memorySession=x;return x;
+  };
+  const saveSession=x=>{memorySession=x;try{w.sessionStorage.setItem(SESSION,JSON.stringify(x))}catch{}};
+  if(!canTrack())clearSession();
   const pages={home:"Home",about:"About",experience:"Experience",projects:"Projects",education:"Education",awards:"Awards & Contribution",resume:"Resume","health-agent":"Health Agent","l10n-agent":"L10n Quality Agent"};
   const path=l.pathname.replace(/^\/sihunwang-portfolio\//,"").replace(/index\.html$/,"").replace(/\/$/,"");
   const page=pages[path||"home"]||"Portfolio";
@@ -63,10 +78,16 @@
     return ["linkedin","github","email","chatgpt","wanted","jumpit","saramin","jobkorea","direct"].includes(val)?val:"Unspecified";
   };
   const transport=fields=>{
-    try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"}).catch(()=>{})}catch{}
+    try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"strict-origin-when-cross-origin"})
+      .then(async response=>{
+        if(!response.ok)throw Error("HTTP "+response.status);
+        const result=await response.json();
+        if(result.success!==true&&result.success!=="true")throw Error("FormSubmit rejected submission");
+      }).catch(error=>console.warn("Portfolio notification failed:",error.message))}
+    catch(error){console.warn("Portfolio notification failed:",error.message)}
   };
   const iso=t=>new Date(t).toISOString();
-  // Basic events contain no visitor identifier, sequence, second-level timestamp or stored history.
+  // Short-lived tab-session only; no identity, persistent browser ID or full URL.
   // Referrers are grouped into common channels instead of reporting arbitrary hostnames.
   const basicSource=()=>{
     const u=d.referrer?parse(d.referrer,l.href):null;
@@ -79,13 +100,23 @@
   };
   const basicRecord=(type,detail,extra={})=>{
     if(!basicPermitted())return false;
-    const fields={_subject:"Portfolio | Basic analytics | "+iso(Date.now()).slice(0,10),_template:"table",
-      mode:"Basic counts (not a visitor ID)",event:type,detail,page,
+    const session=getSession();
+    if(session){
+      if(type==="Page view"){if(session.pageViews===0)type="Website visit";session.pageViews++}
+      if(type==="Project click")session.projectClicks++;
+      if(type==="Page engagement")session.visibleSeconds+=Math.max(0,Number(extra.visible_seconds_delta)||0);
+      session.seq++;saveSession(session);
+    }
+    const fields={_subject:session?"Portfolio | Session "+session.id:"Portfolio | Basic analytics | "+iso(Date.now()).slice(0,10),_template:"table",
+      mode:session?"Tab session (not a visitor ID)":"Basic counts",event:type,detail,page,
       referring_channel:basicSource(),campaign_source:campaign(),
       device_type:device,operating_system:os,browser_or_app:browser,browser_language:primaryLanguage(),
       site_language:siteLanguage(),occurred_at_utc_minute:iso(Date.now()).slice(0,16)+"Z",count:"1"};
+    if(session)Object.assign(fields,{session_id:session.id,event_sequence:String(session.seq),session_page_views:String(session.pageViews),session_project_clicks:String(session.projectClicks),session_visible_seconds_estimate:String(session.visibleSeconds)});
+    if(type==="Section engagement")fields.section_visible_seconds=String(Math.max(0,Math.round(Number(extra.section_seconds)||0)));
     if(type==="Page engagement"){
       const t=Math.max(0,Number(extra.visible_seconds_delta)||0);
+      fields.visible_seconds=String(Math.round(t));
       fields.visible_time_range=t<30?"10–29 sec":t<60?"30–59 sec":t<180?"1–2 min":t<600?"3–9 min":"10+ min";
       fields.scroll_depth_range=String(Math.min(100,Math.floor((Number(extra.max_scroll_percent)||0)/25)*25))+"%+";
     }
@@ -133,7 +164,7 @@
     if(category&&allow("link:"+category,3000))record("Link click",category);
   };
   const sectionNames={...pages,top:"Home",context:"Context","system-problem":"System problem",define:"Problem definition",decision:"Design decisions",build:"Implementation",approach:"Approach",architecture:"Architecture",evaluation:"Evaluation",results:"Results",product:"Product","product-more":"Product details",safety:"Safety",more:"Additional details","related-work":"Related projects",overview:"Overview",cases:"Cases"};
-  const sectionSeen=new Set(),sectionTimers=new Map();
+  const sectionSeen=new Set(),sectionTimers=new Map(),sectionActive=new Map(),sectionPresent=new Set(),sectionAccumulated=new Map();
   let observer=null,visibleStart=null,visibleMs=0,reportedSeconds=0,depth=0;
   const nowMs=()=>w.performance?.now?.()??Date.now();
   const onScroll=()=>{
@@ -141,9 +172,17 @@
     const root=d.documentElement, distance=Math.max(0,root.scrollHeight-w.innerHeight);
     if(distance>0)depth=Math.max(depth,Math.min(100,Math.round((w.scrollY||0)/distance*100)));
   };
+  const finishSection=(id)=>{
+    if(!sectionActive.has(id))return;
+    const ms=Math.max(0,nowMs()-sectionActive.get(id));sectionActive.delete(id);
+    const total=(sectionAccumulated.get(id)||0)+ms, seconds=Math.floor(total/1000);
+    if(seconds>=2&&running&&canTrack()&&record("Section engagement",sectionNames[id]||projects[id],{section_seconds:seconds}))sectionAccumulated.set(id,total-seconds*1000);
+    else sectionAccumulated.set(id,total);
+  };
+  const pauseSections=()=>{for(const id of [...sectionActive.keys()])finishSection(id)};
   const updateVisible=()=>{if(visibleStart!==null){visibleMs+=Math.max(0,nowMs()-visibleStart);visibleStart=null}};
   const engagement=()=>{
-    updateVisible();
+    updateVisible();pauseSections();
     const total=Math.floor(visibleMs/1000),delta=total-reportedSeconds;
     if(running&&canTrack()&&delta>=10){
       if(record("Page engagement",page,{page_visible_seconds:String(total),visible_seconds_delta:String(delta),max_scroll_percent:String(depth)},true))reportedSeconds=total;
@@ -152,12 +191,12 @@
   const visibility=()=>{
     if(!running||!canTrack())return;
     if(d.visibilityState==="hidden"){engagement();for(const timer of sectionTimers.values())w.clearTimeout(timer);sectionTimers.clear()}
-    else if(visibleStart===null)visibleStart=nowMs();
+    else if(visibleStart===null){visibleStart=nowMs();for(const id of sectionPresent)sectionActive.set(id,nowMs())}
   };
   const stop=()=>{
     running=false;visibleStart=null;observer?.disconnect();observer=null;
     for(const timer of sectionTimers.values())w.clearTimeout(timer);
-    sectionTimers.clear();sectionSeen.clear();dedup.clear();
+    sectionTimers.clear();sectionSeen.clear();sectionActive.clear();sectionPresent.clear();sectionAccumulated.clear();dedup.clear();clearSession();
   };
   const start=()=>{
     if(running||!canTrack())return;
@@ -177,7 +216,9 @@
       observer=new w.IntersectionObserver(entries=>{
         for(const e of entries){
           const id=e.target.id;
-          if(!e.isIntersecting){w.clearTimeout(sectionTimers.get(id));sectionTimers.delete(id);continue}
+          if(!e.isIntersecting){sectionPresent.delete(id);finishSection(id);w.clearTimeout(sectionTimers.get(id));sectionTimers.delete(id);continue}
+          sectionPresent.add(id);
+          if(running&&canTrack()&&d.visibilityState!=="hidden"&&!sectionActive.has(id))sectionActive.set(id,nowMs());
           if(!running||sectionSeen.has(id)||sectionTimers.has(id)||d.visibilityState==="hidden")continue;
           sectionTimers.set(id,w.setTimeout(()=>{
             sectionTimers.delete(id);
@@ -202,5 +243,26 @@
     denied=readDenied();
     if(!canTrack())stop();else start();
   });
+  // Inline footer only; no consent popup.
+  const footer=d.querySelector(".v2-footer");
+  if(footer){
+    const details=d.createElement("details"),summary=d.createElement("summary"),notice=d.createElement("p"),button=d.createElement("button");
+    summary.textContent="Privacy / 개인정보";
+    notice.style.maxWidth="38rem";notice.style.fontSize="0.85rem";notice.style.whiteSpace="normal";
+    button.type="button";
+    const draw=()=>{
+      const ko=siteLanguage()==="ko";
+      notice.textContent=ko?"포트폴리오 개선을 위해 무작위 탭 세션 ID, 페이지 및 섹션 열람, 클릭, 표시 시간, 대략적인 기기 및 유입 정보를 FormSubmit을 통해 소유자의 이메일로 전송합니다. 세션은 30분 비활동 또는 최대 4시간 후 갱신되며 재방문 추적용 ID, 쿠키, 지문 식별은 사용하지 않습니다. FormSubmit은 통신 과정에서 IP 등 네트워크 정보를 처리할 수 있고 이메일 기록은 별도로 남습니다. 아래에서 분석을 끌 수 있습니다.":"To improve this portfolio, a random tab-session ID, page and section views, clicks, visible time, broad device and referral categories are emailed to the owner via FormSubmit. Sessions rotate after 30 minutes of inactivity or 4 hours; no persistent visitor ID, cookies or fingerprinting. FormSubmit may process network information including IP; emails may be retained separately. You may disable analytics below.";
+      button.textContent=blocked()?(ko?"브라우저 설정으로 분석 꺼짐":"Analytics disabled by browser preference"):denied?(ko?"분석 켜기":"Enable analytics"):(ko?"분석 끄기":"Disable analytics");
+      button.disabled=blocked();
+    };
+    button.onclick=()=>{
+      denied=!denied;
+      try{if(denied)w.localStorage.setItem(CONSENT,JSON.stringify({choice:"deny"}));else w.localStorage.removeItem(CONSENT)}catch{}
+      if(denied)stop();else start();draw();
+    };
+    details.append(summary,notice,button);footer.append(details);draw();
+    if(typeof w.MutationObserver==="function")new w.MutationObserver(draw).observe(d.documentElement,{attributes:true,attributeFilter:["lang"]});
+  }
   start();
 })(window);
