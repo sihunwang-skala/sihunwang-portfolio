@@ -2,7 +2,7 @@
 
 Run from any directory: python3 /path/to/repository/scripts/check_preview.py
 Serves the checkout on an ephemeral loopback port, checks HTTP status, media type,
-and the report's PDF signature, then shuts down. Does not execute browser JavaScript
+and PDF signatures, then shuts down. Does not execute browser JavaScript
 or validate external services, visual layout, or the contents of the report.
 """
 
@@ -16,6 +16,7 @@ from urllib.request import urlopen
 ROUTES = (
     ("/", "index.html", "text/html"),
     ("/resume/", "resume/index.html", "text/html"),
+    ("/assets/Resume_Sihun_Wang.pdf", "assets/Resume_Sihun_Wang.pdf", "application/pdf"),
     ("/health-agent/", "health-agent/index.html", "text/html"),
     ("/health-agent/report.pdf", "health-agent/report.pdf", "application/pdf"),
 )
