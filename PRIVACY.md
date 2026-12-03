@@ -31,3 +31,7 @@ If the external delivery request fails, the resume download still proceeds. Visi
 ## Data minimization
 
 Do not enter sensitive personal information in the optional fields. This repository must not contain credentials, submitted visitor records, or private contact data.
+
+## Website analytics
+
+A random tab-session ID in sessionStorage groups events within a visit and rotates after 30 minutes of inactivity or four hours. It normally ends when the tab closes (browser restore behavior may vary). No persistent visitor ID, tracking cookies or fingerprinting. Events include page and section views, clicks, approximate visible time, coarse device/browser/OS/language/referral categories and minute-level timestamps. FormSubmit emails events to the owner and may process IP or other network information. Email retention is separate from session lifetime. Optional resume name/role is sent separately without the analytics session ID. Footer Privacy allows opting out; Do Not Track and Global Privacy Control are respected. Legacy persistent visitor history is removed on page load. No popup.
