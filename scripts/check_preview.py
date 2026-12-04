@@ -17,6 +17,7 @@ ROUTES = (
     ("/", "index.html", "text/html"),
     ("/resume/", "resume/index.html", "text/html"),
     ("/assets/Resume_Sihun_Wang.pdf", "assets/Resume_Sihun_Wang.pdf", "application/pdf"),
+    ("/assets/Resume_Sihun_Wang_KO.pdf", "assets/Resume_Sihun_Wang_KO.pdf", "application/pdf"),
     ("/health-agent/", "health-agent/index.html", "text/html"),
     ("/health-agent/report.pdf", "health-agent/report.pdf", "application/pdf"),
 )

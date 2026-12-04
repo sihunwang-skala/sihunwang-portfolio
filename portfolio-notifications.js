@@ -148,7 +148,7 @@
     if(!running||!canTrack()||!e.isTrusted||(e.type==="auxclick"&&e.button!==1)||(e.type==="click"&&e.button!==0))return;
     const a=e.target?.closest?.("a[href]");if(!a)return;
     const u=parse(a.href,l.href);if(!u)return;
-    if(u.origin===l.origin && /\/Resume_Sihun_Wang\.pdf$/i.test(u.pathname) && a.hasAttribute("download")){
+    if(u.origin===l.origin && /\/Resume_Sihun_Wang(?:_KO)?\.pdf$/i.test(u.pathname) && a.hasAttribute("download")){
       if(e.type==="click" && a.matches(".v2-resume-link") && typeof d.querySelector("[data-resume-dialog]")?.showModal==="function")return;
       if(allow("resume",3000))record("Resume download click","Resume PDF");return;
     }

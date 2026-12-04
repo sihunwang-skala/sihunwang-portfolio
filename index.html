@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" />
 <link rel="stylesheet" href="./styles.css?v=20261126-ranking-7b9cd5d" />
 <link rel="stylesheet" href="./site.css?v=20261203-compact-controls" />
-<script src="./app.js?v=20261203-compact-controls" defer></script>
+<script src="./app.js?v=20261204-bilingual" defer></script>
+<script src="./resume-viewer.js?v=20261204-bilingual" defer></script>
 <script src="./site.js?v=20261126-ranking-7b9cd5d" defer></script>
 <script src="./highlight.js?v=20261126-ranking-7b9cd5d" defer></script>
 <style>
@@ -64,7 +65,7 @@ html[data-theme="dark"] body.v2-home .v2-editorial-detail,html[data-theme="dark"
 @media(prefers-reduced-motion:reduce){body.v2-home .v2-editorial-arrow{transition:none}}
 </style>
 <style id="interview-architecture-style">#proj-interview .interview-architecture{display:flex;align-items:center;justify-content:center;width:100%;max-width:580px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden}#proj-interview .interview-architecture img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}html[lang="en"] #proj-interview .interview-architecture .ko,html:not([lang="en"]) #proj-interview .interview-architecture .en{display:none!important}@media(max-width:600px){#proj-interview .interview-architecture img{max-height:260px}}</style>
-<script src="./portfolio-notifications.js?v=8" defer></script>
+<script src="./portfolio-notifications.js?v=9" defer></script>
 <style id="resume-contained-viewer-style">
 /* The resume is a normal, full-height document. Native browser pinch zoom stays enabled. */
 body.v2-page .v2-resume-preview [data-resume-viewer]{display:block!important;width:100%;min-width:0;box-sizing:border-box;border:0;border-radius:0;overflow:visible;background:transparent}
@@ -77,6 +78,10 @@ body.v2-page .v2-resume-preview [data-resume-viewer] .resume-document-page img{d
  body.v2-page .v2-resume-preview [data-resume-viewer]{width:100vw;max-width:none;margin-inline:calc((100% - 100vw)/2)}
  .v2-resume-preview .resume-document-page{width:100%;margin:0}
 }
+body.v2-page .v2-resume-preview [data-resume-viewer] canvas{display:block;width:100%;height:auto}
+.v2-resume-preview .resume-document-page+.resume-document-page{margin-top:16px}
+.resume-preview-status{padding:24px 12px;text-align:center}
+.resume-preview-status a,.resume-preview-status button{margin:0 8px}
 </style>
 </head>
 <body class="v2-page v2-home v2-about v2-section-page v2-projects v2-resume" data-v2-page="home">
@@ -399,31 +404,10 @@ body.v2-page .v2-resume-preview [data-resume-viewer] .resume-document-page img{d
 <section class="v2-long-section v2-long-resume" id="resume" aria-labelledby="home-resume-heading">
   <header class="v2-long-heading"><h2 id="home-resume-heading"><a href="./resume/">Resume</a></h2></header>
 <section class="v2-resume-preview" aria-label="Resume PDF preview">
-  <div class="v2-resume-mobile-preview" data-resume-viewer>
-    <div class="resume-document-page" data-resume-page>
-      <img src="./assets/resume-preview.svg?v=20261128-final" alt="Sihun Wang resume" loading="lazy" draggable="false" width="1224" height="1584" />
-      <a class="resume-document-link" href="https://www.gatech.edu/" target="_blank" rel="noopener noreferrer" aria-label="Georgia Institute of Technology" title="Georgia Institute of Technology" style="left:6.372549%;top:8.005054%;width:22.415587%;height:1.654037%"></a>
-      <a class="resume-document-link" href="https://www.usnews.com/best-graduate-schools/top-computer-science-schools/artificial-intelligence-rankings" target="_blank" rel="noopener noreferrer" aria-label="U.S. News #5" title="U.S. News #5" style="left:39.635704%;top:8.169193%;width:7.749119%;height:1.489897%"></a>
-      <a class="resume-document-link" href="https://www.topuniversities.com/university-subject-rankings/data-science-artificial-intelligence/2025" target="_blank" rel="noopener noreferrer" aria-label="QS #15" title="QS #15" style="left:48.103776%;top:8.169193%;width:4.263844%;height:1.489897%"></a>
-      <a class="resume-document-link" href="https://illinois.edu/" target="_blank" rel="noopener noreferrer" aria-label="University of Illinois Urbana-Champaign" title="University of Illinois Urbana-Champaign" style="left:6.372549%;top:11.717170%;width:29.021733%;height:1.654045%"></a>
-      <a class="resume-document-link" href="https://www.usnews.com/best-graduate-schools/top-computer-science-schools/artificial-intelligence-rankings" target="_blank" rel="noopener noreferrer" aria-label="U.S. News #6" title="U.S. News #6" style="left:46.241850%;top:11.881310%;width:7.749121%;height:1.489905%"></a>
-      <a class="resume-document-link" href="https://www.topuniversities.com/university-subject-rankings/data-science-artificial-intelligence/2025" target="_blank" rel="noopener noreferrer" aria-label="QS #21" title="QS #21" style="left:54.709924%;top:11.881310%;width:4.263839%;height:1.489905%"></a>
-      <a class="resume-document-link" href="https://www.flitto.com/ko" target="_blank" rel="noopener noreferrer" aria-label="Flitto" title="Flitto" style="left:6.372549%;top:18.806820%;width:3.982815%;height:1.698234%"></a>
-      <a class="resume-document-link" href="https://www.kdn21.co.kr/default/" target="_blank" rel="noopener noreferrer" aria-label="Korea Data Network" title="Korea Data Network" style="left:6.372549%;top:27.443179%;width:15.268431%;height:1.698234%"></a>
-      <a class="resume-document-link" href="https://infoaccesslab.web.illinois.edu/people/" target="_blank" rel="noopener noreferrer" aria-label="Information Experience and Accessibility Lab" title="Information Experience and Accessibility Lab" style="left:6.372549%;top:36.079545%;width:33.580882%;height:1.698234%"></a>
-      <a class="resume-document-link" href="https://com.khu.ac.kr/biz_kor/user/contents/view.do?menuNo=14500077" target="_blank" rel="noopener noreferrer" aria-label="Kyung Hee University, Department of Big Data Analytics" title="Kyung Hee University, Department of Big Data Analytics" style="left:6.372549%;top:46.300507%;width:41.829986%;height:1.698230%"></a>
-      <a class="resume-document-link" href="https://leekj.wordpress.com/" target="_blank" rel="noopener noreferrer" aria-label="Artificial Intelligence &amp; Business Model Laboratory" title="Artificial Intelligence &amp; Business Model Laboratory" style="left:6.372549%;top:53.352271%;width:37.988072%;height:1.698234%"></a>
-      <a class="resume-document-link" href="https://github.com/sihunwang/upstage-ml-team2" target="_blank" rel="noopener noreferrer" aria-label="Upstage AI Stages ML Competition" title="Upstage AI Stages ML Competition" style="left:8.823529%;top:77.335859%;width:24.747664%;height:1.507576%"></a>
-      <a class="resume-document-link" href="https://www.kbsmedia.co.kr/business/digital.html" target="_blank" rel="noopener noreferrer" aria-label="KBS Media AI Excellence Award" title="KBS Media AI Excellence Award" style="left:8.823529%;top:79.122478%;width:23.210767%;height:1.507568%"></a>
-      <a class="resume-document-link" href="https://uiucdsc.org/data-dive" target="_blank" rel="noopener noreferrer" aria-label="UIUC Data Dive Competition" title="UIUC Data Dive Competition" style="left:8.823529%;top:80.909089%;width:20.546585%;height:1.507576%"></a>
-      <a class="resume-document-link" href="https://book.stat420.org/" target="_blank" rel="noopener noreferrer" aria-label="Applied Statistics with R" title="Applied Statistics with R" style="left:8.823529%;top:82.695709%;width:17.208416%;height:1.507576%"></a>
-      <a class="resume-document-link" href="https://sites.google.com/a/georgiasouthern.edu/math-tournament/" target="_blank" rel="noopener noreferrer" aria-label="GSU Mathematics Tournament" title="GSU Mathematics Tournament" style="left:8.823529%;top:84.482320%;width:21.395508%;height:1.469699%"></a>
-      <a class="resume-document-link" href="https://www.2026skala.co.kr/" target="_blank" rel="noopener noreferrer" aria-label="SK AI Leader Academy, Team Lead" title="SK AI Leader Academy, Team Lead" style="left:8.823529%;top:89.993687%;width:24.746879%;height:1.507576%"></a>
-      <a class="resume-document-link" href="https://culturecomplex.co.kr/" target="_blank" rel="noopener noreferrer" aria-label="Culcom, Group Leader" title="Culcom, Group Leader" style="left:8.823529%;top:91.780306%;width:15.489723%;height:1.507576%"></a>
-      <a class="resume-document-link" href="https://psychology.illinois.edu/news/2021-08-25t024843/learning-about-korean-liberal-arts-student-organization-ted-jung" target="_blank" rel="noopener noreferrer" aria-label="KLASO, Team Lead" title="KLASO, Team Lead" style="left:8.823529%;top:93.566918%;width:13.775784%;height:1.507576%"></a>
-    </div>
+  <div class="v2-resume-mobile-preview" data-resume-viewer aria-live="polite">
+      <noscript><a href="./assets/Resume_Sihun_Wang.pdf">English PDF</a> | <a href="./assets/Resume_Sihun_Wang_KO.pdf">한국어 PDF</a></noscript>
   </div>
-  <div class="v2-resume-action"><a class="v2-resume-link" href="./assets/Resume_Sihun_Wang.pdf?v=20261128-final" download data-v2-en="Download PDF" data-v2-ko="PDF 다운로드">Download PDF</a></div>
+  <div class="v2-resume-action"><a class="v2-resume-link" href="./assets/Resume_Sihun_Wang.pdf?v=20261204-bilingual" download data-v2-en="Download PDF" data-v2-ko="PDF 다운로드">Download PDF</a></div>
 </section>
 <section class="v2-section v2-resume-contact">
 <div class="v2-section-top"><h2 data-v2-en="Contact" data-v2-ko="Contact">Contact</h2></div>

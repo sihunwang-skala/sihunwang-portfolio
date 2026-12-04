@@ -511,11 +511,11 @@ document.addEventListener("keydown", (event) => {
 const resumeDialog = document.querySelector("[data-resume-dialog]");
 const resumeLinks = document.querySelectorAll(".v2-resume-link[download], .header-resume-link, .side-resume-link");
 const resumeForm = resumeDialog?.querySelector("form");
-let resumeURL = "./assets/Resume_Sihun_Wang.pdf?v=20261128-final";
+let resumeURL = "./assets/Resume_Sihun_Wang.pdf?v=20261204-bilingual";
 const resumeDownload = () => {
   const link = document.createElement("a");
   link.href = resumeURL;
-  link.download = "Resume_Sihun_Wang.pdf";
+  link.download = new URL(resumeURL, document.baseURI).pathname.split("/").pop();
   document.body.append(link);
   link.click();
   link.remove();
