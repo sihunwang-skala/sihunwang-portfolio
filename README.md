@@ -36,6 +36,8 @@ The script starts a temporary server on a loopback port, checks HTTP 200 and the
 
 [Local preview smoke check](.github/workflows/preview.yml) runs the same command on pushes to `main`, pull requests, and manual dispatches. Passing this check confirms these local routes only; browser JavaScript, visual layout, external services, and report contents require separate review.
 
+The check also resolves static PDF links in `resume/index.html` using its `<base href>` and requires each target to be a local PDF route covered above. Query strings and fragments do not change the file path. Links generated or changed by JavaScript still require a browser check.
+
 ## Resume download privacy
 
 The resume-download flow and its limited data handling are described in the [Privacy Notice](PRIVACY.md).

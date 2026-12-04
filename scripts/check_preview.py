@@ -7,9 +7,11 @@ or validate external services, visual layout, or the contents of the report.
 """
 
 from functools import partial
+from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import unquote, urljoin, urlsplit
 from urllib.request import urlopen
 
 
@@ -23,11 +25,47 @@ ROUTES = (
 )
 
 
+class ResumeLinks(HTMLParser):
+    """Read static PDF anchors and the browser's first base href."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.base = None
+        self.links = []
+
+    def handle_starttag(self, tag, attrs) -> None:
+        attrs = dict(attrs)
+        href = attrs.get("href")
+        if tag == "base" and href is not None and self.base is None:
+            self.base = href
+        if tag == "a" and href and urlsplit(href).path.lower().endswith(".pdf"):
+            self.links.append(href)
+
+
+def check_resume_links(root: Path) -> None:
+    """Require static resume PDF links to target PDF routes covered by the check."""
+    parser = ResumeLinks()
+    parser.feed((root / "resume/index.html").read_text(encoding="utf-8"))
+    origin = "http://preview.local"
+    base = urljoin(origin + "/resume/", parser.base or "")
+    covered = {route for route, _, media_type in ROUTES if media_type == "application/pdf"}
+    if not parser.links:
+        raise RuntimeError("Resume page has no static PDF links")
+    for href in parser.links:
+        target = urlsplit(urljoin(base, href))
+        if (target.scheme, target.netloc) != ("http", "preview.local"):
+            raise RuntimeError(f"Resume PDF link is not local: {href}")
+        if unquote(target.path) not in covered:
+            raise RuntimeError(f"Resume PDF link is not covered by smoke check: {href}")
+
+
 def check_preview(root: Path) -> None:
     """Raise on a missing file, unexpected HTTP response, or invalid PDF signature."""
     for _, filename, _ in ROUTES:
         if not (root / filename).is_file():
             raise FileNotFoundError(f"Required preview file is missing: {filename}")
+
+    check_resume_links(root)
 
     handler = partial(SimpleHTTPRequestHandler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:

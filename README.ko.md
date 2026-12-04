@@ -36,6 +36,8 @@ python3 scripts/check_preview.py
 
 [Local preview smoke check](.github/workflows/preview.yml)는 `main` push, PR 및 수동 실행에서 같은 명령을 수행합니다. 통과 결과는 해당 로컬 경로의 응답을 확인한 것입니다. 브라우저 JavaScript, 화면 배치, 외부 서비스와 보고서 내용은 별도로 검토해야 합니다.
 
+`resume/index.html`의 정적 PDF 링크도 `<base href>`를 기준으로 해석해 위 검사에 포함된 로컬 PDF 경로와 일치하는지 확인합니다. Query string과 fragment는 파일 경로에서 제외합니다. JavaScript로 생성하거나 변경하는 링크는 브라우저에서 별도 확인해야 합니다.
+
 ## 이력서 다운로드 개인정보 안내
 
 이력서 다운로드 과정의 제한적 데이터 처리는 [Privacy Notice](PRIVACY.md)에 정리했습니다.
