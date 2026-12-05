@@ -24,6 +24,21 @@ Each published case study should clearly distinguish:
 - Keep implementation details reproducible when they can be shared safely.
 - Exclude credentials, customer data, internal documents, and non-public implementation details.
 
+## Workflow and agent decision evidence
+
+For each case study that uses agents, document the boundary between fixed workflow steps and model-selected actions:
+
+- Name the deterministic baseline and explain which decision requires an agent.
+- State what each worker may decide, which tools it may call, and which state it may change.
+- Separate task delegation from autonomy: assigning work does not by itself grant permission to take external actions.
+- Record approval conditions, execution limits, stop conditions, and recovery behavior.
+- Support the choice with comparable quality, latency, and cost evidence where available; label an unevaluated choice as a design hypothesis.
+- Do not use a branch count or lines-of-code threshold as the sole justification for adding an agent.
+
+For automated improvements, distinguish candidate generation from acceptance. Record the evaluation version, baseline, regression criteria, and review or rollback step. Link an execution trace or reproducible example when it is public; otherwise describe the evidence limitation without exposing private data.
+
+These are review requirements for case-study documentation, not claims that every listed capability is implemented in the portfolio projects.
+
 ## Publication checklist
 
 Before publishing an update:
