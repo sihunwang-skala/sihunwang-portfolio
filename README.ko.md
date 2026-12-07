@@ -32,7 +32,7 @@ python3 -m http.server 8000
 python3 scripts/check_preview.py
 ```
 
-스크립트는 loopback 포트에 임시 서버를 열어 `/`, `/resume/`, `/assets/Resume_Sihun_Wang.pdf`, `/health-agent/`, `/health-agent/report.pdf`의 HTTP 200 응답과 예상 media type을 검사하고, 두 PDF의 signature를 확인합니다. 필수 파일이나 응답이 올바르지 않으면 오류로 종료하며 서버를 정리합니다.
+스크립트는 loopback 포트에 임시 서버를 열어 `/`, `/resume/`, `/assets/Resume_Sihun_Wang.pdf`, `/assets/Resume_Sihun_Wang_KO.pdf`, `/health-agent/`, `/health-agent/report.pdf`의 여섯 경로에 대해 HTTP 200 응답과 예상 media type을 검사합니다. 영어와 한국어 이력서를 포함한 세 PDF의 signature도 확인합니다. 성공하면 `PASS` 여섯 줄을 출력하고 종료 코드 0을 반환합니다. 필수 파일이나 응답이 올바르지 않으면 오류로 종료하며 서버를 정리합니다.
 
 [Local preview smoke check](.github/workflows/preview.yml)는 `main` push, PR 및 수동 실행에서 같은 명령을 수행합니다. 통과 결과는 해당 로컬 경로의 응답을 확인한 것입니다. 브라우저 JavaScript, 화면 배치, 외부 서비스와 보고서 내용은 별도로 검토해야 합니다.
 
