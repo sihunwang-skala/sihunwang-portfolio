@@ -18,6 +18,7 @@ from urllib.request import urlopen
 ROUTES = (
     ("/", "index.html", "text/html"),
     ("/resume/", "resume/index.html", "text/html"),
+    ("/resume-viewer.js", "resume-viewer.js", "text/javascript"),
     ("/assets/Resume_Sihun_Wang.pdf", "assets/Resume_Sihun_Wang.pdf", "application/pdf"),
     ("/assets/Resume_Sihun_Wang_KO.pdf", "assets/Resume_Sihun_Wang_KO.pdf", "application/pdf"),
     ("/health-agent/", "health-agent/index.html", "text/html"),
@@ -76,7 +77,10 @@ def check_preview(root: Path) -> None:
                 url = f"http://127.0.0.1:{server.server_port}{route}"
                 with urlopen(url, timeout=10) as response:
                     media_type = response.headers.get_content_type()
-                    if response.status != 200 or media_type != expected_type:
+                    type_matches = media_type == expected_type or (
+                        expected_type == "text/javascript" and media_type == "application/javascript"
+                    )
+                    if response.status != 200 or not type_matches:
                         raise RuntimeError(
                             f"{route}: expected 200 {expected_type}, "
                             f"got {response.status} {media_type}"

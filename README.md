@@ -32,7 +32,7 @@ Run the smoke check from the repository root with Python 3; no third-party packa
 python3 scripts/check_preview.py
 ```
 
-The script starts a temporary server on a loopback port and checks HTTP 200 and the expected media type for six routes: `/`, `/resume/`, `/assets/Resume_Sihun_Wang.pdf`, `/assets/Resume_Sihun_Wang_KO.pdf`, `/health-agent/`, and `/health-agent/report.pdf`. It verifies all three PDF signatures, including both English and Korean resumes. A successful run prints six `PASS` lines and exits with status 0. It exits with an error if a required file or response is invalid, then shuts down the server.
+The script starts a temporary server on a loopback port and checks HTTP 200 and the expected media type for seven routes: `/`, `/resume/`, `/resume-viewer.js`, `/assets/Resume_Sihun_Wang.pdf`, `/assets/Resume_Sihun_Wang_KO.pdf`, `/health-agent/`, and `/health-agent/report.pdf`. For the viewer script, both `text/javascript` and `application/javascript` media types are accepted. This checks asset availability, not JavaScript execution. It verifies all three PDF signatures, including both English and Korean resumes. A successful run prints seven `PASS` lines and exits with status 0. It exits with an error if a required file or response is invalid, then shuts down the server.
 
 [Local preview smoke check](.github/workflows/preview.yml) runs the same command on pushes to `main`, pull requests, and manual dispatches. Passing this check confirms these local routes only; browser JavaScript, visual layout, external services, and report contents require separate review.
 
