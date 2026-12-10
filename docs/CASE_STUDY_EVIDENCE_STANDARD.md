@@ -39,6 +39,18 @@ For automated improvements, distinguish candidate generation from acceptance. Re
 
 These are review requirements for case-study documentation, not claims that every listed capability is implemented in the portfolio projects.
 
+## Clean-checkout verification evidence
+
+For a reproducibility claim, record a run from a fresh checkout of the stated commit without relying on untracked local files:
+
+- Identify the commit SHA, runtime version, dependency installation command, and required configuration variable names; never publish secret values.
+- Give the working directory, exact commands, exit status, and expected output so another reader can repeat the check.
+- Label the execution mode: fixture/mock, live model, or live external integration. A passing mock test does not establish that a live service works.
+- Link a public CI run or a redacted result artifact. If a live run is blocked by credentials, quota, or an unavailable service, report it as blocked rather than passed.
+- Distinguish automated checks, browser interaction checks, deployment, and submission; evidence for one does not prove the others.
+
+For this static portfolio, `python3 scripts/check_preview.py` from the repository root checks seven local HTTP routes and three PDF signatures with Python's standard library. Record its exit status and `PASS` output alongside the tested commit. It does not run the viewer's JavaScript or verify live deployment; those require separate evidence.
+
 ## Publication checklist
 
 Before publishing an update:
