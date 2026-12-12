@@ -38,6 +38,17 @@ The script starts a temporary server on a loopback port and checks HTTP 200 and 
 
 The check also resolves static PDF links in `resume/index.html` using its `<base href>` and requires each target to be a local PDF route covered above. Query strings and fragments do not change the file path. Links generated or changed by JavaScript still require a browser check.
 
+## Different views across devices
+
+Use this order to distinguish deployment, layout, saved preferences, and caching:
+
+1. Open the same full URL on both devices, including the path and query string. Compare the intended commit with the commit of the latest successful **pages build and deployment** run in this repository's Actions tab; a push or a passing smoke check alone does not confirm deployment.
+2. Compare viewport width and input type. The resume's custom desktop zoom requires a width of at least 821px and a fine pointer; mobile uses native browser pinch. Different controls at those sizes do not by themselves indicate an old version.
+3. Match the language and theme settings. `app.js` saves `portfolio-language` and `portfolio-theme` in each browser's local storage; theme also falls back to the device's color-scheme preference. A fresh browser can therefore differ from an existing browser on the same deployed version.
+4. If the version still differs, use the browser's Network panel with cache disabled, reload, and compare the HTML and script URLs with the deployed commit. Record the URL, commit, browser, viewport, settings, and response headers before attributing the difference to cache. A hard reload does not reset saved language or theme.
+
+This is a diagnostic procedure, not confirmation that a reported device-specific issue has been reproduced or fixed.
+
 ## Resume download privacy
 
 The resume-download flow and its limited data handling are described in the [Privacy Notice](PRIVACY.md).

@@ -38,6 +38,17 @@ python3 scripts/check_preview.py
 
 `resume/index.html`의 정적 PDF 링크도 `<base href>`를 기준으로 해석해 위 검사에 포함된 로컬 PDF 경로와 일치하는지 확인합니다. Query string과 fragment는 파일 경로에서 제외합니다. JavaScript로 생성하거나 변경하는 링크는 브라우저에서 별도 확인해야 합니다.
 
+## 기기마다 화면이 다를 때
+
+배포 버전, 화면 배치, 저장된 설정과 캐시를 다음 순서로 구분합니다.
+
+1. 두 기기에서 path와 query string까지 같은 URL을 엽니다. 의도한 commit과 이 저장소 Actions의 최신 성공한 **pages build and deployment** 실행 commit을 비교합니다. push나 smoke check 통과만으로 배포 완료를 판단하지 않습니다.
+2. viewport 너비와 입력 장치를 비교합니다. 이력서의 자체 데스크톱 확대는 너비 821px 이상이며 fine pointer가 있을 때 적용되고, 모바일은 브라우저 기본 pinch를 사용합니다. 크기에 따른 조작 차이만으로 구버전이라고 판단하지 않습니다.
+3. 언어와 테마 설정을 맞춥니다. `app.js`는 브라우저마다 local storage에 `portfolio-language`와 `portfolio-theme`을 저장하며, 테마 기본값은 기기의 color-scheme 설정도 사용합니다. 따라서 같은 배포 버전이라도 새 브라우저와 기존 브라우저가 다르게 보일 수 있습니다.
+4. 버전 차이가 남으면 브라우저 Network 패널에서 캐시를 끄고 새로고침한 뒤 HTML과 script URL을 배포 commit과 비교합니다. 캐시를 원인으로 확정하기 전에 URL, commit, 브라우저, viewport, 설정과 응답 header를 기록합니다. 강력 새로고침은 저장된 언어와 테마를 초기화하지 않습니다.
+
+이 절차는 진단 방법이며, 보고된 특정 기기의 문제가 재현되거나 해결됐다는 뜻은 아닙니다.
+
 ## 이력서 다운로드 개인정보 안내
 
 이력서 다운로드 과정의 제한적 데이터 처리는 [Privacy Notice](PRIVACY.md)에 정리했습니다.
