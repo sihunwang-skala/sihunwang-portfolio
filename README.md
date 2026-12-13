@@ -38,6 +38,8 @@ The script starts a temporary server on a loopback port and checks HTTP 200 and 
 
 The check also resolves static PDF links in `resume/index.html` using its `<base href>` and requires each target to be a local PDF route covered above. Query strings and fragments do not change the file path. Links generated or changed by JavaScript still require a browser check.
 
+It also requires both `index.html` and `resume/index.html` to reference the local `/resume-viewer.js`, resolving relative script URLs against each page and its first `<base href>`. A missing, mistyped, or external viewer reference fails even when the script file itself exists. This does not execute the viewer.
+
 ## Different views across devices
 
 Use this order to distinguish deployment, layout, saved preferences, and caching:

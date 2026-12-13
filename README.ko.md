@@ -38,6 +38,8 @@ python3 scripts/check_preview.py
 
 `resume/index.html`의 정적 PDF 링크도 `<base href>`를 기준으로 해석해 위 검사에 포함된 로컬 PDF 경로와 일치하는지 확인합니다. Query string과 fragment는 파일 경로에서 제외합니다. JavaScript로 생성하거나 변경하는 링크는 브라우저에서 별도 확인해야 합니다.
 
+`index.html`과 `resume/index.html`이 로컬 `/resume-viewer.js`를 참조하는지도 검사합니다. 상대 script URL은 각 페이지와 첫 `<base href>`를 기준으로 해석합니다. 파일이 존재하더라도 참조가 누락됐거나 경로가 잘못됐거나 외부 URL만 가리키면 실패합니다. 뷰어 실행 여부는 검사하지 않습니다.
+
 ## 기기마다 화면이 다를 때
 
 배포 버전, 화면 배치, 저장된 설정과 캐시를 다음 순서로 구분합니다.

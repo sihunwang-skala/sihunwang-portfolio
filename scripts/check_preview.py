@@ -27,12 +27,13 @@ ROUTES = (
 
 
 class ResumeLinks(HTMLParser):
-    """Read static PDF anchors and the browser's first base href."""
+    """Read static PDF anchors, script sources, and the first base href."""
 
     def __init__(self) -> None:
         super().__init__()
         self.base = None
         self.links = []
+        self.scripts = []
 
     def handle_starttag(self, tag, attrs) -> None:
         attrs = dict(attrs)
@@ -41,6 +42,24 @@ class ResumeLinks(HTMLParser):
             self.base = href
         if tag == "a" and href and urlsplit(href).path.lower().endswith(".pdf"):
             self.links.append(href)
+        if tag == "script" and attrs.get("src"):
+            self.scripts.append(attrs["src"])
+
+
+def check_viewer_script_links(root: Path) -> None:
+    """Require both resume entry points to reference the local viewer script."""
+    origin = "http://preview.local"
+    for route, filename in (("/", "index.html"), ("/resume/", "resume/index.html")):
+        parser = ResumeLinks()
+        parser.feed((root / filename).read_text(encoding="utf-8"))
+        base = urljoin(origin + route, parser.base or "")
+        targets = [urlsplit(urljoin(base, src)) for src in parser.scripts]
+        if not any(
+            (target.scheme, target.netloc) == ("http", "preview.local")
+            and unquote(target.path) == "/resume-viewer.js"
+            for target in targets
+        ):
+            raise RuntimeError(f"{filename}: no script resolves to local /resume-viewer.js")
 
 
 def check_resume_links(root: Path) -> None:
@@ -67,6 +86,7 @@ def check_preview(root: Path) -> None:
             raise FileNotFoundError(f"Required preview file is missing: {filename}")
 
     check_resume_links(root)
+    check_viewer_script_links(root)
 
     handler = partial(SimpleHTTPRequestHandler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
