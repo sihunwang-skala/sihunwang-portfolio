@@ -39,6 +39,32 @@ For automated improvements, distinguish candidate generation from acceptance. Re
 
 These are review requirements for case-study documentation, not claims that every listed capability is implemented in the portfolio projects.
 
+## Single-agent versus multi-agent comparisons
+
+When a case study claims that multiple agents improve a result, provide a paired comparison rather than only a multi-agent score. This protocol is a documentation requirement, not a benchmark result or a claim of implemented routing.
+
+| Evidence | What to record |
+| --- | --- |
+| Comparison scope | The task categories, case IDs, dataset version, and held-out cases. Run both architectures on the same inputs and tool/data snapshots. |
+| Controlled conditions | Exact provider/model IDs, prompts or their versions, decoding settings, retry rules, execution limits, and tool permissions. Hold these constant where possible; disclose differences as confounders. |
+| Outcomes | Per-case success/failure and denominators by category, including timeouts, errors, and partial results. Report repeated-run variability for stochastic outputs rather than treating one run as a stable advantage. |
+| Resource use | End-to-end latency, total model/tool calls, tokens, and cost across all workers and retries. State the pricing basis and aggregation method. |
+| Acceptance rule | Quality floor, allowed regressions, and latency/cost budgets chosen before selecting a winner. Report trade-offs when quality improves but resource use exceeds the budget. |
+| Scope limitation | Which model and task categories were actually evaluated. Do not transfer an advantage to another provider, model, or category without evidence. |
+
+Keep evaluation cases used to tune the routing policy separate from cases used to evaluate the final policy. Record the baseline and candidate commit/config versions so a result can be reproduced or rolled back.
+
+### Connect evaluation evidence to runtime routing
+
+A favorable offline comparison does not prove that the runtime selects the corresponding architecture. To claim that the evaluation informs routing, provide:
+
+1. A versioned mapping from evaluated task categories to the selected architecture, linked to the comparison evidence and its acceptance rule. Label unsupported categories and their fallback explicitly.
+2. A routing trace with the policy version, task category, selected architecture, reason, and actual worker execution. Keep private inputs out of public traces.
+3. Checks for cases assigned to each supported architecture and for unknown-category fallback. Verify the selected route and actual execution agree; record overrides, execution-limit fallbacks, and their reasons.
+4. A held-out evaluation of the routed system against the baseline, including routing mistakes and fallback costs. Separate a correct routing decision from successful task completion.
+
+For example, an offline comparison favoring multiple agents for category A supports only that measured comparison. A routing test for A must also show the multi-agent path actually ran. A provider change, missing policy entry, or single-agent fallback leaves the runtime claim unverified until checked.
+
 ## Clean-checkout verification evidence
 
 For a reproducibility claim, record a run from a fresh checkout of the stated commit without relying on untracked local files:
