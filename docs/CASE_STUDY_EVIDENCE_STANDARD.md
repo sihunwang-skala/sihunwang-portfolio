@@ -65,6 +65,12 @@ A favorable offline comparison does not prove that the runtime selects the corre
 
 For example, an offline comparison favoring multiple agents for category A supports only that measured comparison. A routing test for A must also show the multi-agent path actually ran. A provider change, missing policy entry, or single-agent fallback leaves the runtime claim unverified until checked.
 
+### Runnable synthetic trace example
+
+Run `python3 examples/routing_trace_demo.py` from the repository root with Python 3 and no additional packages. The [example](../examples/routing_trace_demo.py) calls local mock workers and checks four cases: single route, multi route, unknown-category fallback, and a worker-limit override. Successful output is JSON with `synthetic_cases_checked: 4`, policy version, selected/executed routes, override reason, and completed mock worker events; the command exits with status 0. CI runs the same command.
+
+This checks internal consistency of a synthetic trace, not model quality, real agent execution, production routing, cost, latency, or recovery from worker failure. The category policy is illustrative, not derived from benchmark results. An override is explicit so a multi-agent selection cannot silently be reported as multi-agent execution after falling back to a single worker.
+
 ## Clean-checkout verification evidence
 
 For a reproducibility claim, record a run from a fresh checkout of the stated commit without relying on untracked local files:

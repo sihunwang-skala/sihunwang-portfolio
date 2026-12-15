@@ -20,3 +20,5 @@ jobs:
           persist-credentials: false
       - name: Check portfolio, case study, and report routes
         run: python3 scripts/check_preview.py
+      - name: Check synthetic routing trace example
+        run: python3 examples/routing_trace_demo.py
