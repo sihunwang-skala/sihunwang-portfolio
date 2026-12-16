@@ -67,9 +67,11 @@ For example, an offline comparison favoring multiple agents for category A suppo
 
 ### Runnable synthetic trace example
 
-Run `python3 examples/routing_trace_demo.py` from the repository root with Python 3 and no additional packages. The [example](../examples/routing_trace_demo.py) calls local mock workers and checks four cases: single route, multi route, unknown-category fallback, and a worker-limit override. Successful output is JSON with `synthetic_cases_checked: 4`, policy version, selected/executed routes, override reason, and completed mock worker events; the command exits with status 0. CI runs the same command.
+Run `python3 examples/routing_trace_demo.py` from the repository root with Python 3 and no additional packages. The [example](../examples/routing_trace_demo.py) calls local mock workers and checks six cases: single route, multi route, unknown-category fallback, a worker-limit override, first-worker failure, and failure after one worker completes. Successful output is JSON with `synthetic_cases_checked: 6`, policy version, selected/executed routes, override reason, and completed mock worker events; the command exits with status 0. CI runs the same command.
 
-This checks internal consistency of a synthetic trace, not model quality, real agent execution, production routing, cost, latency, or recovery from worker failure. The category policy is illustrative, not derived from benchmark results. An override is explicit so a multi-agent selection cannot silently be reported as multi-agent execution after falling back to a single worker.
+This checks internal consistency of a synthetic trace, not model quality, real agent execution, production routing, cost, latency, or live failure recovery. The category policy is illustrative, not derived from benchmark results. An override is explicit so a multi-agent selection cannot silently be reported as multi-agent execution after falling back to a single worker.
+
+Failure injection is local and deterministic. Execution stops at the first failed worker: failure before any worker completes yields `failed`, while failure after a completed worker yields `partial`. Traces retain the completed events and an explicit failed event with a synthetic error code. There is no retry, rollback, or claim of a successful business outcome after partial execution.
 
 ## Clean-checkout verification evidence
 
