@@ -60,7 +60,7 @@
   const path=l.pathname.replace(/^\/sihunwang-portfolio\//,"").replace(/index\.html$/,"").replace(/\/$/,"");
   const page=pages[path||"home"]||"Portfolio";
   const projects={
-    "proj-health":"Health Agent","proj-l10n":"L10n Quality Agent","proj-pipeline":"Data Automation Pipeline","proj-interview":"Real-time Mock Interview","proj-lightweight-cnn":"Lightweight Neural Networks","proj-usage":"AI Usage Bar"
+    "proj-health":"Health Agent","proj-l10n":"L10n Quality Agent","proj-pipeline":"Data Automation Pipeline","proj-interview":"AI Pitch Coach","proj-lightweight-cnn":"Lightweight Neural Networks","proj-usage":"AI Usage Bar"
   };
 
   const ua=n.userAgent||"";
@@ -134,7 +134,7 @@
     }
     if(url.hostname==="github.com"){
       const p=url.pathname.toLowerCase();
-      if(p.startsWith("/sihunwang-skala/realtime-mock-interview"))return projects["proj-interview"];
+      if(p.startsWith("/sihunwang-skala/ai-pitch-coach")||p.startsWith("/sihunwang-skala/realtime-mock-interview"))return projects["proj-interview"];
       if(p.startsWith("/sihunwang-skala/ai-usage-bar"))return projects["proj-usage"];
       if(p.startsWith("/sihunwang-skala/l10n-quality-agent"))return projects["proj-l10n"];
       if(p.startsWith("/sihunwang-skala/health-coach-multi-agent"))return projects["proj-health"];
