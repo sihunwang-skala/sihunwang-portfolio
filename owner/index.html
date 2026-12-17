@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Portfolio Owner Mode</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:40rem;margin:12vh auto;padding:0 22px;color:#18212c;background:#fff}h1{font-size:1.5rem}a{color:#1757b0}#status{font-weight:700} @media(prefers-color-scheme:dark){body{background:#161b22;color:#e6edf3}a{color:#8bbcff}}</style></head><body>
+<h1>본인 기기 등록</h1>
+<p id="status" role="status">브라우저 저장 상태 확인 중</p>
+<p id="detail">이 페이지에서는 방문 알림을 전송하지 않습니다.</p>
+<p><a href="/sihunwang-portfolio/">포트폴리오 열기</a></p>
+<p><a href="/sihunwang-portfolio/owner/check/">등록 상태 다시 확인</a></p>
+<noscript>JavaScript가 꺼져 있어 등록할 수 없습니다.</noscript>
+<script>
+(function(){
+const key="portfolio:owner-mode",status=document.getElementById("status"),detail=document.getElementById("detail");
+try{
+localStorage.setItem(key,'1');
+const registered=localStorage.getItem(key)==="1";
+if(registered){try{sessionStorage.removeItem("portfolio:tab-session-v2");}catch(e){}}
+status.textContent=registered?"등록 확인 완료: Owner Mode ON":"미등록: Owner Mode OFF";
+detail.textContent=registered?"이 브라우저에 등록값이 저장되어 있습니다. 이후 포트폴리오 방문 알림이 제외됩니다. 다른 브라우저나 앱 내 브라우저는 별도로 등록해야 합니다.":"이 브라우저는 아직 등록되지 않았습니다. 등록 링크를 열어 주세요.";
+}catch(e){status.textContent="등록 확인 실패";detail.textContent="브라우저 저장소를 사용할 수 없습니다. Safari 또는 Chrome의 일반 탭에서 다시 등록해 주세요.";}
+})();
+</script></body></html>

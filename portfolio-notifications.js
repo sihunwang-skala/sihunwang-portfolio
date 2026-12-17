@@ -29,7 +29,19 @@
   w.__portfolioOwnerMode=owner;
   // Remove legacy persistent visit history on the next page load, including owner visits.
   try { w.localStorage.removeItem("portfolio:analytics-state-v1"); } catch {}
-  if(owner || changed) return;
+  if(owner || changed){
+    try { w.sessionStorage.removeItem("portfolio:tab-session-v2"); } catch {}
+    if(owner){
+      const footer=d.querySelector(".v2-footer");
+      if(footer){
+        const status=d.createElement("small");
+        status.textContent="Owner Mode ON / 본인 방문 알림 제외";
+        status.style.cssText="display:block;opacity:.75;font-size:.75rem";
+        footer.append(status);
+      }
+    }
+    return;
+  }
 
   const endpoint="https://formsubmit.co/ajax/swwk10@gmail.com";
   const CONSENT="portfolio:analytics-consent-v1";
@@ -78,6 +90,7 @@
     return ["linkedin","github","email","chatgpt","wanted","jumpit","saramin","jobkorea","direct"].includes(val)?val:"Unspecified";
   };
   const transport=fields=>{
+    if(isOwner())return;
     try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"strict-origin-when-cross-origin"})
       .then(async response=>{
         if(!response.ok)throw Error("HTTP "+response.status);
@@ -238,7 +251,7 @@
     if(Object.keys(fields).length)transport({_subject:"Portfolio | Resume details voluntarily shared",_template:"table",event:"Resume details shared",...fields});
   }};
   w.addEventListener("storage",e=>{
-    if(e.key===ownerKey&&isOwner()){stop();return}
+    if((e.key===ownerKey||e.key===null)&&isOwner()){stop();return}
     if(e.key!==CONSENT&&e.key!==null)return;
     denied=readDenied();
     if(!canTrack())stop();else start();
