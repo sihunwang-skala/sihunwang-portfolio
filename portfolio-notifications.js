@@ -53,21 +53,6 @@
   if(!denied){try{w.localStorage.removeItem(CONSENT)}catch{}}
   const basicPermitted=()=>!isOwner()&&!blocked()&&!denied;
   const canTrack=basicPermitted;
-  const SESSION="portfolio:tab-session-v2", IDLE=30*60*1000, MAX_AGE=4*60*60*1000;
-  let memorySession=null;
-  const clearSession=()=>{memorySession=null;try{w.sessionStorage.removeItem(SESSION)}catch{}};
-  const getSession=()=>{
-    if(!canTrack())return null;
-    const now=Date.now();let x=memorySession;
-    try{x=JSON.parse(w.sessionStorage.getItem(SESSION)||"null")||x}catch{}
-    if(!x?.id||now-x.last>=IDLE||now-x.start>=MAX_AGE){
-      if(!w.crypto?.randomUUID)return null;
-      x={id:w.crypto.randomUUID(),start:now,last:now,seq:0,pageViews:0,visibleSeconds:0,projectClicks:0};
-    }
-    x.last=now;memorySession=x;return x;
-  };
-  const saveSession=x=>{memorySession=x;try{w.sessionStorage.setItem(SESSION,JSON.stringify(x))}catch{}};
-  if(!canTrack())clearSession();
   const pages={home:"Home",about:"About",experience:"Experience",projects:"Projects",education:"Education",awards:"Awards & Contribution",resume:"Resume","health-agent":"Health Agent","l10n-agent":"L10n Quality Agent"};
   const path=l.pathname.replace(/^\/sihunwang-portfolio\//,"").replace(/index\.html$/,"").replace(/\/$/,"");
   const page=pages[path||"home"]||"Portfolio";
@@ -84,24 +69,6 @@
   const siteLanguage=()=>d.documentElement.lang==="ko"?"ko":"en";
   const parse=(s,base)=>{try{return new w.URL(s,base)}catch{return null}};
 
-  const campaign=()=>{
-    const u=parse(l.href,l.href);
-    const val=(u?.searchParams.get("utm_source")||"").toLowerCase().replace(/\.com$/,"");
-    return ["linkedin","github","email","chatgpt","wanted","jumpit","saramin","jobkorea","direct"].includes(val)?val:"Unspecified";
-  };
-  const transport=fields=>{
-    if(isOwner())return;
-    try{void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"strict-origin-when-cross-origin"})
-      .then(async response=>{
-        if(!response.ok)throw Error("HTTP "+response.status);
-        const result=await response.json();
-        if(result.success!==true&&result.success!=="true")throw Error("FormSubmit rejected submission");
-      }).catch(error=>console.warn("Portfolio notification failed:",error.message))}
-    catch(error){console.warn("Portfolio notification failed:",error.message)}
-  };
-  const iso=t=>new Date(t).toISOString();
-  // Short-lived tab-session only; no identity, persistent browser ID or full URL.
-  // Referrers are grouped into common channels instead of reporting arbitrary hostnames.
   const basicSource=()=>{
     const u=d.referrer?parse(d.referrer,l.href):null;
     if(!u)return "Direct or unavailable";
@@ -111,32 +78,6 @@
     for(const [domain,label] of Object.entries(channels))if(host===domain||host.endsWith("."+domain))return label;
     return "Other external site";
   };
-  const basicRecord=(type,detail,extra={})=>{
-    if(!basicPermitted())return false;
-    const session=getSession();
-    if(session){
-      if(type==="Page view"){if(session.pageViews===0)type="Website visit";session.pageViews++}
-      if(type==="Project click")session.projectClicks++;
-      if(type==="Page engagement")session.visibleSeconds+=Math.max(0,Number(extra.visible_seconds_delta)||0);
-      session.seq++;saveSession(session);
-    }
-    const fields={_subject:session?"Portfolio | Session "+session.id:"Portfolio | Basic analytics | "+iso(Date.now()).slice(0,10),_template:"table",
-      mode:session?"Tab session (not a visitor ID)":"Basic counts",event:type,detail,page,
-      referring_channel:basicSource(),campaign_source:campaign(),
-      device_type:device,operating_system:os,browser_or_app:browser,browser_language:primaryLanguage(),
-      site_language:siteLanguage(),occurred_at_utc_minute:iso(Date.now()).slice(0,16)+"Z",count:"1"};
-    if(session)Object.assign(fields,{session_id:session.id,event_sequence:String(session.seq),session_page_views:String(session.pageViews),session_project_clicks:String(session.projectClicks),session_visible_seconds_estimate:String(session.visibleSeconds)});
-    if(type==="Section engagement")fields.section_visible_seconds=String(Math.max(0,Math.round(Number(extra.section_seconds)||0)));
-    if(type==="Page engagement"){
-      const t=Math.max(0,Number(extra.visible_seconds_delta)||0);
-      fields.visible_seconds=String(Math.round(t));
-      fields.visible_time_range=t<30?"10–29 sec":t<60?"30–59 sec":t<180?"1–2 min":t<600?"3–9 min":"10+ min";
-      fields.scroll_depth_range=String(Math.min(100,Math.floor((Number(extra.max_scroll_percent)||0)/25)*25))+"%+";
-    }
-    // Never include voluntary name/role in basic analytics, or infer a visitor ID.
-    transport(fields);return true;
-  };
-  const record=(type,detail,extra={})=>running&&basicPermitted()?basicRecord(type,detail,extra):false;
   const targetProject=(anchor,url)=>{
     const card=anchor.closest("[id^='proj-']");
     if(card&&projects[card.id])return projects[card.id];
@@ -155,107 +96,215 @@
     return null;
   };
 
+  const SESSION="portfolio:tab-session-v2", IDLE=30*60*1000, MAX_AGE=4*60*60*1000;
+  const iso=t=>new Date(t).toISOString(), round=t=>Math.round(t*10)/10;
+  const safeLabel=s=>String(s).slice(0,90);
+  const nowMs=()=>w.performance?.now?.()??Date.now();
+  const entryCampaign=()=>{
+    const u=parse(l.href,l.href),get=k=>(u?.searchParams.get(k)||"").toLowerCase().trim();
+    const val=get("utm_source").replace(/\.com$/,"");
+    const sources=["linkedin","github","email","chatgpt","wanted","jumpit","saramin","jobkorea","direct","kakao","kakaotalk","naver","google","indeed","rocketpunch","remember","company_careers","referral"];
+    const media=["email","social","messenger","job_board","career_site","referral","organic","direct","portfolio"];
+    const campaigns=["recruitment","recruiting","job_application","interview","portfolio","career","resume","networking"];
+    return {source:sources.includes(val)?val:"Unspecified",medium:media.includes(get("utm_medium"))?get("utm_medium"):"Unspecified",campaign:campaigns.includes(get("utm_campaign"))?get("utm_campaign"):"Unspecified"};
+  };
+  const fresh=()=>({version:3,id:w.crypto?.randomUUID?.()||null,start:Date.now(),last:Date.now(),seq:0,lastSent:0,entry:page,channel:basicSource(),utm:entryCampaign(),language:siteLanguage(),pages:{},sections:{},details:{},videos:{},links:{},resume:{views:0,seconds:0,clicks:0,requests:0},visibleSeconds:0,pageViews:0,projectClicks:0,trace:[]});
+  let memorySession=null;
+  const readSession=()=>{try{const x=JSON.parse(w.sessionStorage.getItem(SESSION)||"null");return x?.version===3?x:null}catch{return null}};
+  const saveSession=x=>{memorySession=x;try{w.sessionStorage.setItem(SESSION,JSON.stringify(x))}catch{}};
+  const clearSession=()=>{memorySession=null;try{w.sessionStorage.removeItem(SESSION)}catch{}};
+  const getSession=()=>{
+    if(!canTrack())return null;
+    let x=memorySession||readSession(),now=Date.now();
+    if(!x||now-x.last>=IDLE||now-x.start>=MAX_AGE)x=fresh();
+    x.last=now;return x;
+  };
+  const transport=fields=>{
+    if(isOwner())return false;
+    try{
+      void w.fetch(endpoint,{method:"POST",headers:{Accept:"application/json"},body:new w.URLSearchParams(fields),keepalive:true,credentials:"omit",referrerPolicy:"strict-origin-when-cross-origin"})
+      .then(async response=>{if(!response.ok)throw Error("HTTP "+response.status);const result=await response.json();if(result.success!==true&&result.success!=="true")throw Error("FormSubmit rejected submission")})
+      .catch(error=>console.warn("Portfolio notification failed:",error.message));
+      return true;
+    }catch(error){console.warn("Portfolio notification failed:",error.message);return false}
+  };
+  const row=(obj,key,initial)=>obj[key]||(obj[key]={...initial});
+  let currentSessionId=null;
+  const pageRow=x=>row(x.pages,page,{views:0,seconds:0,depth:0});
+  const trace=(x,type,detail,extra="")=>{
+    x.seq++;x.trace.push(iso(Date.now()).slice(11,19)+"Z | "+page+" | "+type+" | "+safeLabel(detail)+(extra?" | "+extra:""));
+    if(x.trace.length>80)x.trace.shift();
+  };
+  const record=(type,detail,extra={})=>{
+    if(!running||!canTrack())return false;
+    const x=getSession();if(!x)return false;
+    if(currentSessionId!==x.id||!x.pageViews){currentSessionId=x.id;if(type!=="Page view"){x.pageViews++;pageRow(x).views++;trace(x,"Page view",page)}}
+    let note="";
+    switch(type){
+      case "Page view":x.pageViews++;pageRow(x).views++;break;
+      case "Page engagement":{const sec=Math.max(0,Number(extra.seconds)||0),p=pageRow(x);p.seconds=round(p.seconds+sec);x.visibleSeconds=round(x.visibleSeconds+sec);p.depth=Math.max(p.depth,extra.depth||0);note=sec+"s; "+p.depth+"% scroll";break}
+      case "Section viewed":row(x.sections,detail,{views:0,seconds:0}).views++;break;
+      case "Section engagement":{const sec=Math.max(0,Number(extra.seconds)||0),s=row(x.sections,detail,{views:0,seconds:0});s.seconds=round(s.seconds+sec);note=sec+"s";break}
+      case "Project click":x.projectClicks++;x.links[detail]=(x.links[detail]||0)+1;break;
+      case "Link click":x.links[detail]=(x.links[detail]||0)+1;break;
+      case "Resume viewed":x.resume.views++;break;
+      case "Resume engagement":{const sec=Math.max(0,Number(extra.seconds)||0);x.resume.seconds=round(x.resume.seconds+sec);note=sec+"s";break}
+      case "Resume download click":x.resume.clicks++;break;
+      case "Resume download requested":x.resume.requests++;break;
+      case "Details expanded":row(x.details,detail,{expanded:0,collapsed:0}).expanded++;break;
+      case "Details collapsed":row(x.details,detail,{expanded:0,collapsed:0}).collapsed++;break;
+      case "Video played":row(x.videos,detail,{plays:0,seconds:0,coverage:0,duration:0,ended:0}).plays++;break;
+      case "Video progress":{const v=row(x.videos,detail,{plays:0,seconds:0,coverage:0,duration:0,ended:0});v.seconds=round(v.seconds+Math.max(0,extra.seconds||0));v.coverage=Math.max(v.coverage,extra.coverage||0);v.duration=Math.max(v.duration,extra.duration||0);note=(extra.seconds||0)+"s foreground playback; "+v.coverage+"% coverage";break}
+      case "Video ended":row(x.videos,detail,{plays:0,seconds:0,coverage:0,duration:0,ended:0}).ended++;break;
+    }
+    trace(x,type,detail,note);saveSession(x);return true;
+  };
+  const summary=()=>{
+    if(!running||!canTrack())return;
+    const x=memorySession||readSession();if(!x||x.seq<=x.lastSent)return;
+    const lines=(obj,format)=>Object.entries(obj).map(([k,v])=>k+": "+format(v)).join("\n")||"None";
+    const fields={_subject:"Portfolio | Session "+(x.id||iso(x.start)),_template:"table",event:"Session summary (cumulative)",mode:"Tab session, not a visitor ID",session_id:x.id||"Unavailable",started_at_utc:iso(x.start),last_activity_utc:iso(x.last),entry_page:x.entry,referring_channel:x.channel,utm_source:x.utm.source,utm_medium:x.utm.medium,utm_campaign:x.utm.campaign,device_type:device,operating_system:os,browser_or_app:browser,browser_language:primaryLanguage(),site_language:x.language,page_views:String(x.pageViews),visible_seconds_estimate:String(x.visibleSeconds),project_clicks:String(x.projectClicks),pages_and_scroll:lines(x.pages,p=>p.views+" views; "+p.seconds+"s visible; max scroll "+p.depth+"%"),section_engagement:lines(x.sections,s=>s.views+" views; "+s.seconds+"s visible"),resume:"Preview exposures "+x.resume.views+"; preview visible "+x.resume.seconds+"s; download clicks "+x.resume.clicks+"; requests "+x.resume.requests,details_interactions:lines(x.details,v=>v.expanded+" expanded; "+v.collapsed+" collapsed"),video_engagement:lines(x.videos,v=>v.plays+" plays; "+v.seconds+"s foreground playback; max unique coverage "+v.coverage+"%; duration "+v.duration+"s; ended "+v.ended),link_clicks:lines(x.links,v=>String(v)),event_count:String(x.seq),recent_events_utc:x.trace.join("\n"),note:"Cumulative snapshot, not a guaranteed final session. Display time does not prove reading; download requests do not prove completion."};
+    if(transport(fields)){x.lastSent=x.seq;saveSession(x)}
+  };
   const dedup=new Map();
   const allow=(key,ms)=>{const now=Date.now();if(now-(dedup.get(key)||0)<ms)return false;dedup.set(key,now);return true};
+  const contributionLabels={flitto1:"Flitto",kdn1:"Korea Data Network",iea1:"UIUC IEA Lab",ta1:"Kyung Hee University TA",aibm1:"AI & BM Lab"};
   const onClick=e=>{
     if(!running||!canTrack()||!e.isTrusted||(e.type==="auxclick"&&e.button!==1)||(e.type==="click"&&e.button!==0))return;
+    const s=e.target?.closest?.("summary");
+    if(s&&e.type==="click"){
+      const details=s.parentElement;
+      if(details?.matches("details.ref-more, details.allres, [id^='proj-'] details")){
+        const key=details.closest(".ref-resume-description")?.querySelector(".ref-brief")?.getAttribute("data-i18n");
+        const label=contributionLabels[key]||projects[details.closest("[id^='proj-']")?.id]||(details.matches(".allres")?"Health Agent evaluation results":"Project details");
+        const before=details.open;
+        w.setTimeout(()=>{if(details.open!==before)record(details.open?"Details expanded":"Details collapsed",label)},0);
+      }
+    }
     const a=e.target?.closest?.("a[href]");if(!a)return;
     const u=parse(a.href,l.href);if(!u)return;
-    if(u.origin===l.origin && /\/Resume_Sihun_Wang(?:_KO)?\.pdf$/i.test(u.pathname) && a.hasAttribute("download")){
-      if(e.type==="click" && a.matches(".v2-resume-link") && typeof d.querySelector("[data-resume-dialog]")?.showModal==="function")return;
-      if(allow("resume",3000))record("Resume download click","Resume PDF");return;
+    if(u.origin===l.origin&&/\/Resume_Sihun_Wang(?:_KO)?\.pdf$/i.test(u.pathname)){
+      if(allow("resume-click",1000))record("Resume download click","Resume PDF");
+      if(e.type==="click"&&a.matches(".v2-resume-link,.header-resume-link,.side-resume-link")&&typeof d.querySelector("[data-resume-dialog]")?.showModal==="function")return;
+      if(a.hasAttribute("download")&&allow("resume-request",1000))record("Resume download requested","Resume PDF");return;
     }
     const p=targetProject(a,u);
-    if(p){if(allow("project:"+p,3000))record("Project click",p);return}
-    // Only known contact, portfolio, and resume link categories. Never send arbitrary URL parameters.
+    if(p){if(allow("project:"+p,1500))record("Project click",p);return}
     let category=null;
-    if(a.matches(".resume-document-link"))category="Resume reference: "+(a.getAttribute("aria-label")||"Reference").slice(0,120);
+    if(a.matches(".resume-document-link"))category="Resume reference";
     else if(u.protocol==="mailto:")category="Email contact";
     else if(u.hostname==="www.linkedin.com"||u.hostname==="linkedin.com")category="LinkedIn";
     else if(u.hostname==="github.com")category="GitHub";
-    else if(u.origin===l.origin && u.hash && pages[u.hash.slice(1)])category="Section: "+pages[u.hash.slice(1)];
-    if(category&&allow("link:"+category,3000))record("Link click",category);
+    else if(u.origin===l.origin&&u.hash&&pages[u.hash.slice(1)])category="Section: "+pages[u.hash.slice(1)];
+    if(category&&allow("link:"+category,1500))record("Link click",category);
   };
   const sectionNames={...pages,top:"Home",context:"Context","system-problem":"System problem",define:"Problem definition",decision:"Design decisions",build:"Implementation",approach:"Approach",architecture:"Architecture",evaluation:"Evaluation",results:"Results",product:"Product","product-more":"Product details",safety:"Safety",more:"Additional details","related-work":"Related projects",overview:"Overview",cases:"Cases"};
-  const sectionSeen=new Set(),sectionTimers=new Map(),sectionActive=new Map(),sectionPresent=new Set(),sectionAccumulated=new Map();
-  let observer=null,visibleStart=null,visibleMs=0,reportedSeconds=0,depth=0;
-  const nowMs=()=>w.performance?.now?.()??Date.now();
+  const sectionActive=new Map(),sectionPresent=new Set(),sectionSeen=new Set();
+  let observer=null,resumeObserver=null,resumeMutation=null,visibleStart=null,depth=0,resumeStart=null,resumeSeen=false,resumeInView=false;
+  const resumeViewer=d.querySelector("[data-resume-viewer]");
+  const videoStates=new Map();
   const onScroll=()=>{
     if(!running||!canTrack())return;
-    const root=d.documentElement, distance=Math.max(0,root.scrollHeight-w.innerHeight);
-    if(distance>0)depth=Math.max(depth,Math.min(100,Math.round((w.scrollY||0)/distance*100)));
+    const distance=Math.max(0,d.documentElement.scrollHeight-w.innerHeight);
+    depth=Math.max(depth,distance>0?Math.min(100,Math.max(0,Math.round((w.scrollY||0)/distance*100))):0);
   };
-  const finishSection=(id)=>{
+  const finishSection=id=>{
     if(!sectionActive.has(id))return;
-    const ms=Math.max(0,nowMs()-sectionActive.get(id));sectionActive.delete(id);
-    const total=(sectionAccumulated.get(id)||0)+ms, seconds=Math.floor(total/1000);
-    if(seconds>=2&&running&&canTrack()&&record("Section engagement",sectionNames[id]||projects[id],{section_seconds:seconds}))sectionAccumulated.set(id,total-seconds*1000);
-    else sectionAccumulated.set(id,total);
+    const sec=round(Math.max(0,nowMs()-sectionActive.get(id))/1000);sectionActive.delete(id);
+    const label=sectionNames[id]||projects[id];if(!label||sec<0.1)return;
+    if(!sectionSeen.has(id)&&sec>=1){sectionSeen.add(id);record("Section viewed",label)}
+    record("Section engagement",label,{seconds:sec});
   };
-  const pauseSections=()=>{for(const id of [...sectionActive.keys()])finishSection(id)};
-  const updateVisible=()=>{if(visibleStart!==null){visibleMs+=Math.max(0,nowMs()-visibleStart);visibleStart=null}};
-  const engagement=()=>{
-    updateVisible();pauseSections();
-    const total=Math.floor(visibleMs/1000),delta=total-reportedSeconds;
-    if(running&&canTrack()&&delta>=10){
-      if(record("Page engagement",page,{page_visible_seconds:String(total),visible_seconds_delta:String(delta),max_scroll_percent:String(depth)},true))reportedSeconds=total;
-    }
+  const syncResume=()=>{
+    const visible=running&&canTrack()&&d.visibilityState!=="hidden"&&resumeInView&&!!resumeViewer?.querySelector(".resume-document-page canvas,.resume-document-page img");
+    if(visible&&resumeStart===null){resumeStart=nowMs();if(!resumeSeen){resumeSeen=true;record("Resume viewed","PDF preview")}}
+    if(!visible&&resumeStart!==null){const sec=round(Math.max(0,nowMs()-resumeStart)/1000);resumeStart=null;if(sec>0)record("Resume engagement","PDF preview",{seconds:sec})}
   };
-  const visibility=()=>{
+  const videoCoverage=v=>{
+    let duration=Number(v.duration),played=0;
+    if(!Number.isFinite(duration)||duration<=0)return {duration:0,coverage:0};
+    try{for(let i=0;i<v.played.length;i++)played+=Math.max(0,v.played.end(i)-v.played.start(i))}catch{}
+    return {duration:Math.round(duration),coverage:Math.max(0,Math.min(100,Math.round(played/duration*100)))};
+  };
+  const sampleVideo=(v,s)=>{
+    let seconds=0;if(s.started!==null){seconds=round(Math.max(0,nowMs()-s.started)/1000);s.started=null}
+    const {duration,coverage}=videoCoverage(v);
+    if(s.hasPlayed&&(seconds>0||coverage!==s.coverage||duration!==s.duration)){record("Video progress",s.label,{seconds,coverage,duration});s.coverage=coverage;s.duration=duration}
+  };
+  const syncVideo=(v,s)=>{
+    if(running&&canTrack()&&s.playing&&!v.paused&&!v.ended&&!v.seeking&&d.visibilityState!=="hidden"){if(s.started===null)s.started=nowMs()}
+    else sampleVideo(v,s);
+  };
+  const bindVideos=()=>d.querySelectorAll("#proj-interview video").forEach(v=>{
+    if(videoStates.has(v))return;
+    const s={label:"AI Pitch Coach demo",playing:false,started:null,hasPlayed:false,coverage:0,duration:0};videoStates.set(v,s);
+    v.addEventListener("play",()=>{if(!running||!canTrack())return;s.hasPlayed=true;record("Video played",s.label)});
+    v.addEventListener("playing",()=>{if(!running||!canTrack())return;s.hasPlayed=true;s.playing=true;syncVideo(v,s)});
+    for(const ev of ["pause","waiting","seeking","ended","emptied"])v.addEventListener(ev,()=>{s.playing=false;sampleVideo(v,s);if(ev==="ended"&&s.hasPlayed)record("Video ended",s.label)});
+    v.addEventListener("seeked",()=>{if(!v.paused&&!v.ended&&v.readyState>=3){s.playing=true;syncVideo(v,s)}});
+  });
+  const checkpoint=()=>{
     if(!running||!canTrack())return;
-    if(d.visibilityState==="hidden"){engagement();for(const timer of sectionTimers.values())w.clearTimeout(timer);sectionTimers.clear()}
-    else if(visibleStart===null){visibleStart=nowMs();for(const id of sectionPresent)sectionActive.set(id,nowMs())}
+    onScroll();
+    if(visibleStart!==null){const sec=round(Math.max(0,nowMs()-visibleStart)/1000);visibleStart=null;record("Page engagement",page,{seconds:sec,depth})}
+    else if(memorySession&&depth>pageRow(memorySession).depth)record("Page engagement",page,{seconds:0,depth});
+    for(const id of [...sectionActive.keys()])finishSection(id);
+    if(resumeStart!==null){const sec=round(Math.max(0,nowMs()-resumeStart)/1000);resumeStart=null;if(sec>0)record("Resume engagement","PDF preview",{seconds:sec})}
+    for(const [v,s] of videoStates)sampleVideo(v,s);
+  };
+  const resumeClocks=()=>{
+    if(!running||!canTrack()||d.visibilityState==="hidden")return;
+    if(visibleStart===null)visibleStart=nowMs();
+    for(const id of sectionPresent)if(!sectionActive.has(id))sectionActive.set(id,nowMs());
+    syncResume();for(const [v,s] of videoStates)syncVideo(v,s);
+  };
+  let timer=null;
+  const flush=()=>{if(!running||!canTrack())return;checkpoint();summary()};
+  const visibility=()=>{
+    if(d.visibilityState==="hidden")flush();else resumeClocks();
   };
   const stop=()=>{
-    running=false;visibleStart=null;observer?.disconnect();observer=null;
-    for(const timer of sectionTimers.values())w.clearTimeout(timer);
-    sectionTimers.clear();sectionSeen.clear();sectionActive.clear();sectionPresent.clear();sectionAccumulated.clear();dedup.clear();clearSession();
+    running=false;visibleStart=null;resumeStart=null;resumeSeen=false;resumeInView=false;
+    observer?.disconnect();observer=null;resumeObserver?.disconnect();resumeObserver=null;resumeMutation?.disconnect();resumeMutation=null;
+    if(timer!==null){w.clearInterval(timer);timer=null}
+    sectionActive.clear();sectionPresent.clear();sectionSeen.clear();dedup.clear();
+    for(const s of videoStates.values()){s.started=null;s.playing=false;s.hasPlayed=false;s.coverage=0;s.duration=0}
+    clearSession();currentSessionId=null;
   };
   const start=()=>{
     if(running||!canTrack())return;
-    running=true;visibleMs=0;reportedSeconds=0;depth=0;
-    visibleStart=d.visibilityState==="hidden"?null:nowMs();
-    record("Page view",page);
-    if(!running)return;
+    running=true;depth=0;record("Page view",page);resumeClocks();bindVideos();
     if(!started){
-      started=true;
-      d.addEventListener("click",onClick,true);d.addEventListener("auxclick",onClick,true);
-      d.addEventListener("visibilitychange",visibility);
-      w.addEventListener("pagehide",engagement);
-      w.addEventListener("pageshow",e=>{if(e.persisted&&running&&canTrack()){visibleMs=0;reportedSeconds=0;depth=0;visibleStart=d.visibilityState==="hidden"?null:nowMs();record("Page view",page)}});
+      started=true;d.addEventListener("click",onClick,true);d.addEventListener("auxclick",onClick,true);d.addEventListener("visibilitychange",visibility);
+      w.addEventListener("pagehide",flush);
+      w.addEventListener("pageshow",e=>{if(e.persisted&&running&&canTrack()){memorySession=readSession()||memorySession;record("Page view",page);resumeClocks()}});
       w.addEventListener("scroll",onScroll,{passive:true});
     }
     if(typeof w.IntersectionObserver==="function"){
       observer=new w.IntersectionObserver(entries=>{
-        for(const e of entries){
-          const id=e.target.id;
-          if(!e.isIntersecting){sectionPresent.delete(id);finishSection(id);w.clearTimeout(sectionTimers.get(id));sectionTimers.delete(id);continue}
-          sectionPresent.add(id);
-          if(running&&canTrack()&&d.visibilityState!=="hidden"&&!sectionActive.has(id))sectionActive.set(id,nowMs());
-          if(!running||sectionSeen.has(id)||sectionTimers.has(id)||d.visibilityState==="hidden")continue;
-          sectionTimers.set(id,w.setTimeout(()=>{
-            sectionTimers.delete(id);
-            if(!running||!canTrack()||d.visibilityState==="hidden")return;
-            sectionSeen.add(id);record("Section viewed",sectionNames[id]||projects[id]);
-          },2000));
+        for(const e of entries){const id=e.target.id;
+          if(e.isIntersecting){sectionPresent.add(id);if(d.visibilityState!=="hidden"&&!sectionActive.has(id))sectionActive.set(id,nowMs())}
+          else{sectionPresent.delete(id);finishSection(id)}
         }
       },{threshold:0,rootMargin:"-25% 0px -50% 0px"});
       d.querySelectorAll("section[id], [id^='proj-']").forEach(el=>{if(sectionNames[el.id]||projects[el.id])observer.observe(el)});
+      if(resumeViewer){resumeObserver=new w.IntersectionObserver(entries=>{resumeInView=entries.some(e=>e.isIntersecting&&e.intersectionRect.height>=24);syncResume()},{threshold:[0,0.01,0.1]});resumeObserver.observe(resumeViewer);
+        if(typeof w.MutationObserver==="function"){resumeMutation=new w.MutationObserver(syncResume);resumeMutation.observe(resumeViewer,{childList:true,subtree:true})}
+      }
     }
+    timer=w.setInterval(()=>{if(running&&canTrack()&&d.visibilityState!=="hidden"){checkpoint();resumeClocks()}},15000);
   };
-  // The optional name/role are deliberately submitted by the visitor; no identity lookup.
   w.__portfolioAnalytics={resumeDownload(name,role){
     if(isOwner())return;
-    const fields={};if(name)fields.name=String(name).slice(0,150);if(role)fields.role=String(role).slice(0,150);
     if(basicPermitted())record("Resume download requested","Resume PDF");
+    const fields={};if(name)fields.name=String(name).slice(0,150);if(role)fields.role=String(role).slice(0,150);
     if(Object.keys(fields).length)transport({_subject:"Portfolio | Resume details voluntarily shared",_template:"table",event:"Resume details shared",...fields});
   }};
   w.addEventListener("storage",e=>{
     if((e.key===ownerKey||e.key===null)&&isOwner()){stop();return}
-    if(e.key!==CONSENT&&e.key!==null)return;
-    denied=readDenied();
-    if(!canTrack())stop();else start();
+    if(e.key!==CONSENT&&e.key!==null)return;denied=readDenied();if(!canTrack())stop();else start();
   });
+  if(!canTrack())clearSession();
   // Inline footer only; no consent popup.
   const footer=d.querySelector(".v2-footer");
   if(footer){
@@ -265,7 +314,7 @@
     button.type="button";
     const draw=()=>{
       const ko=siteLanguage()==="ko";
-      notice.textContent=ko?"포트폴리오 개선을 위해 무작위 탭 세션 ID, 페이지 및 섹션 열람, 클릭, 표시 시간, 대략적인 기기 및 유입 정보를 FormSubmit을 통해 소유자의 이메일로 전송합니다. 세션은 30분 비활동 또는 최대 4시간 후 갱신되며 재방문 추적용 ID, 쿠키, 지문 식별은 사용하지 않습니다. FormSubmit은 통신 과정에서 IP 등 네트워크 정보를 처리할 수 있고 이메일 기록은 별도로 남습니다. 아래에서 분석을 끌 수 있습니다.":"To improve this portfolio, a random tab-session ID, page and section views, clicks, visible time, broad device and referral categories are emailed to the owner via FormSubmit. Sessions rotate after 30 minutes of inactivity or 4 hours; no persistent visitor ID, cookies or fingerprinting. FormSubmit may process network information including IP; emails may be retained separately. You may disable analytics below.";
+      notice.textContent=ko?"포트폴리오 개선을 위해 무작위 탭 세션 ID, 페이지 및 섹션 열람, 스크롤 깊이, 영상 재생, 이력서 표시 시간 및 다운로드 요청, 상세 보기 조작, 클릭, 대략적인 기기 및 유입 정보를 FormSubmit을 통해 소유자의 이메일로 전송합니다. 세션은 30분 비활동 또는 최대 4시간 후 갱신되며 재방문 추적용 ID, 쿠키, 지문 식별은 사용하지 않습니다. FormSubmit은 통신 과정에서 IP 등 네트워크 정보를 처리할 수 있고 이메일 기록은 별도로 남습니다. 아래에서 분석을 끌 수 있습니다.":"To improve this portfolio, a random tab-session ID, page and section views, scroll depth, video playback, resume preview exposure and download requests, detail toggles, clicks, visible time, and broad device and referral categories are emailed to the owner via FormSubmit. Sessions rotate after 30 minutes of inactivity or 4 hours; no persistent visitor ID, cookies or fingerprinting. FormSubmit may process network information including IP; emails may be retained separately. You may disable analytics below.";
       button.textContent=blocked()?(ko?"브라우저 설정으로 분석 꺼짐":"Analytics disabled by browser preference"):denied?(ko?"분석 켜기":"Enable analytics"):(ko?"분석 끄기":"Disable analytics");
       button.disabled=blocked();
     };
