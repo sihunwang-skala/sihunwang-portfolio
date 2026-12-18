@@ -8,7 +8,7 @@ const copy = {
     locationLabel:"위치", educationLabel:"학력", focusLabel:"관심 직무", previousScreen:"이전 화면", nextScreen:"다음 화면",
     experienceTitle:"경력", experienceSubtitle:"최신순",
     flitto1:"AI 다국어 번역 상장사이자 한국 독자 파운데이션 모델 프로젝트 참여사인 Flitto에서 LG전자 및 올리브영 대상 다국어 번역 AI Workflow 개선",
-    flitto2:"LangChain 기반 <strong class=\"keyword\">번역 유창성 평가 Agent</strong> 개발 및 <strong class=\"keyword\">Cluster-based Few-Shot Prompting</strong>을 활용한 11개 언어별 <strong class=\"keyword\">Prompt Optimization</strong>",
+    flitto2:"<strong class=\"keyword\">LangChain</strong> 기반 <strong class=\"keyword\">번역 유창성 평가 Agent</strong> 개발 및 <strong class=\"keyword\">Cluster-based Few-Shot Prompting</strong>을 활용한 11개 언어별 <strong class=\"keyword\">Prompt Optimization</strong>",
     flitto3:"총 4,983건의 번역 결과에 대해 <strong class=\"keyword\">LLM-as-a-Judge</strong>, <strong class=\"keyword\">xCOMET</strong>, <strong class=\"keyword\">difflib</strong>, <strong class=\"keyword\">Exact Match</strong> 등 4개 자동 평가 지표와 <strong class=\"keyword\">MQM</strong> 기반 품질 검수를 결합한 Evaluation Pipeline 구축",
     flitto4:"저득점 번역을 <strong class=\"keyword\">Human-in-the-Loop (HITL)</strong> 검수로 연결하여 자동 평가와 전문가 검토를 결합한 품질 관리 체계 구현",
     flitto5:"외부 PoC 검수에서 200건 중 195건 무수정 통과, 97.5% 승인율 달성",
