@@ -454,6 +454,11 @@ function setLanguage(language) {
 }
 
 buttons.forEach((button) => button.addEventListener("click", () => setLanguage(button.dataset.lang)));
+const languageDefaultKey = "portfolio-language-default-en-v1";
+if (!localStorage.getItem(languageDefaultKey)) {
+  localStorage.setItem("portfolio-language", "en");
+  localStorage.setItem(languageDefaultKey, "1");
+}
 setLanguage(localStorage.getItem("portfolio-language") || "en");
 const yearLabel = document.getElementById("year");
 if (yearLabel) yearLabel.textContent = new Date().getFullYear();
