@@ -1049,6 +1049,8 @@ body.v2-projects .v2-project-case h3{
 }
 body.v2-projects .v2-project-case h3 a::after{content:none}
 body.v2-projects .v2-project-case .v2-project-card-text>p:not(.v2-tagline){
+ width:100%;
+ max-width:none;
  font-size:16px;
  line-height:1.6;
  margin:0;
