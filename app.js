@@ -275,8 +275,12 @@ function keywordFragment(value, limit = Infinity, pattern = keywordPattern) {
 }
 function highlightBodyKeywords() {
   document.querySelectorAll(
-    ".resume-entry li[data-i18n], .ref-brief[data-i18n], .ref-award-description[data-i18n], .project-bullets li[data-i18n], .recognition-body p[data-i18n]"
-  ).forEach((element) => element.replaceChildren(keywordFragment(element.textContent)));
+    ".resume-entry li[data-i18n], .ref-more li[data-i18n], .ref-brief[data-i18n], .ref-award-description[data-i18n], .project-bullets li[data-i18n], .recognition-body p[data-i18n]"
+  ).forEach((element) => {
+    // Preserve authored <strong class="keyword"> markup; only auto-highlight plain text.
+    if (element.querySelector("strong.keyword")) return;
+    element.replaceChildren(keywordFragment(element.textContent));
+  });
 }
 const overviewAgentPattern = /\b(?:LangGraph Orchestration|Personalization|Multi-Agent|Agentic RAG|AI Agent)\b/gi;
 function highlightOverviewAgentTerms() {
@@ -439,7 +443,10 @@ function setLanguage(language) {
   elements.forEach((element) => {
     const value = copy[selected][element.dataset.i18n];
     if (value) {
-      if (element.dataset.i18nHtml === "true") element.innerHTML = value;
+      // Translation strings are trusted, repository-authored content. Render explicit
+      // keyword markup even if a page's data-i18n-html attribute is missing or stale.
+      const containsKeywordMarkup = /<strong\b[^>]*class=["']keyword["'][^>]*>/i.test(value);
+      if (element.dataset.i18nHtml === "true" || containsKeywordMarkup) element.innerHTML = value;
       else element.textContent = value;
     }
   });
