@@ -973,7 +973,7 @@ body.v2-projects .v2-project-grid.v2-case-study-list{
  display:grid;
  grid-template-columns:minmax(0,1fr);
  width:100%;
- max-width:1050px;
+ max-width:none;
  gap:52px;
  margin:25px 0 0;
 }
