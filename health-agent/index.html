@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Multi-Agent Agentic RAG: Health Coaching</title>
 <meta name="description" content="A health coaching chatbot for older adults, built with Multi-Agent orchestration and Agentic RAG." />
 <meta property="og:type" content="website" />
@@ -660,8 +660,8 @@ html[data-theme=dark] .cards .card::before{color:var(--ac)}
 (function(){
 var r=document.documentElement,L=function(){return r.getAttribute('lang')==='en'};
 function apply(l){document.querySelectorAll('[data-en]').forEach(function(e){if(e.id==='detail'&&window.__cur)return;if(!e.hasAttribute('data-ko'))e.setAttribute('data-ko',e.innerHTML);e.innerHTML=l==='en'?e.getAttribute('data-en'):e.getAttribute('data-ko')});r.setAttribute('lang',l);window.__lang=l;['lang','lang2'].forEach(function(i){var b=document.getElementById(i);if(b)b.textContent=l==='en'?'한국어':'EN'});if(window.__redetail)window.__redetail()}
-var s='ko';try{s=localStorage.getItem('lang')||'ko'}catch(e){}if(s==='en')apply('en');
-['lang','lang2'].forEach(function(i){document.getElementById(i).addEventListener('click',function(){var n=L()?'ko':'en';apply(n);try{localStorage.setItem('lang',n)}catch(e){}})});
+var s='en';try{s=localStorage.getItem('health-agent-language')||'en'}catch(e){}apply(s==='ko'?'ko':'en');
+['lang','lang2'].forEach(function(i){document.getElementById(i).addEventListener('click',function(){var n=L()?'ko':'en';apply(n);try{localStorage.setItem('health-agent-language',n)}catch(e){}})});
 function sync(){['theme','theme2'].forEach(function(i){var b=document.getElementById(i);if(b)b.textContent=r.getAttribute('data-theme')==='dark'?'☀':'☾'})}sync();
 ['theme','theme2'].forEach(function(i){document.getElementById(i).addEventListener('click',function(){var d=r.getAttribute('data-theme')==='dark';if(d)r.removeAttribute('data-theme');else r.setAttribute('data-theme','dark');try{localStorage.setItem('theme',d?'light':'dark')}catch(e){}sync()})});
 /* scroll reveal + count-up */
