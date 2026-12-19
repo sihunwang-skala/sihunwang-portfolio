@@ -108,9 +108,9 @@
     const campaigns=["recruitment","recruiting","job_application","interview","portfolio","career","resume","networking"];
     return {source:sources.includes(val)?val:"Unspecified",medium:media.includes(get("utm_medium"))?get("utm_medium"):"Unspecified",campaign:campaigns.includes(get("utm_campaign"))?get("utm_campaign"):"Unspecified"};
   };
-  const fresh=()=>({version:3,id:w.crypto?.randomUUID?.()||null,start:Date.now(),last:Date.now(),seq:0,lastSent:0,entry:page,channel:basicSource(),utm:entryCampaign(),language:siteLanguage(),pages:{},sections:{},details:{},videos:{},links:{},resume:{views:0,seconds:0,clicks:0,requests:0},visibleSeconds:0,pageViews:0,projectClicks:0,trace:[]});
+  const fresh=()=>({version:4,id:w.crypto?.randomUUID?.()||null,start:Date.now(),last:Date.now(),seq:0,lastSent:0,entry:page,channel:basicSource(),utm:entryCampaign(),language:siteLanguage(),finalLanguage:siteLanguage(),languageSwitches:[],pages:{},sections:{},details:{},videos:{},links:{},resume:{views:0,seconds:0,clicks:0,requests:0},visibleSeconds:0,pageViews:0,projectClicks:0,trace:[]});
   let memorySession=null;
-  const readSession=()=>{try{const x=JSON.parse(w.sessionStorage.getItem(SESSION)||"null");return x?.version===3?x:null}catch{return null}};
+  const readSession=()=>{try{const x=JSON.parse(w.sessionStorage.getItem(SESSION)||"null");return x?.version===4?x:null}catch{return null}};
   const saveSession=x=>{memorySession=x;try{w.sessionStorage.setItem(SESSION,JSON.stringify(x))}catch{}};
   const clearSession=()=>{memorySession=null;try{w.sessionStorage.removeItem(SESSION)}catch{}};
   const getSession=()=>{
@@ -142,6 +142,12 @@
     let note="";
     switch(type){
       case "Page view":x.pageViews++;pageRow(x).views++;break;
+      case "Language switch":{
+        const from=String(extra.from||"").toLowerCase()==="ko"?"KO":"EN";
+        const to=String(extra.to||"").toLowerCase()==="ko"?"KO":"EN";
+        if(from!==to){x.languageSwitches.push({from,to,at:iso(Date.now())});x.finalLanguage=to;note=from+" -> "+to;}
+        break;
+      }
       case "Page engagement":{const sec=Math.max(0,Number(extra.seconds)||0),p=pageRow(x);p.seconds=round(p.seconds+sec);x.visibleSeconds=round(x.visibleSeconds+sec);p.depth=Math.max(p.depth,extra.depth||0);note=sec+"s; "+p.depth+"% scroll";break}
       case "Section viewed":row(x.sections,detail,{views:0,seconds:0}).views++;break;
       case "Section engagement":{const sec=Math.max(0,Number(extra.seconds)||0),s=row(x.sections,detail,{views:0,seconds:0});s.seconds=round(s.seconds+sec);note=sec+"s";break}
@@ -159,11 +165,17 @@
     }
     trace(x,type,detail,note);saveSession(x);return true;
   };
+  d.addEventListener("portfolio:language-change",e=>{
+    if(!running||!canTrack())return;
+    const from=e.detail?.from,to=e.detail?.to;
+    if(!from||!to||from===to)return;
+    record("Language switch","Site language",{from,to});
+  });
   const summary=()=>{
     if(!running||!canTrack())return;
     const x=memorySession||readSession();if(!x||x.seq<=x.lastSent)return;
     const lines=(obj,format)=>Object.entries(obj).map(([k,v])=>k+": "+format(v)).join("\n")||"None";
-    const fields={_subject:"Portfolio | Session "+(x.id||iso(x.start)),_template:"table",event:"Session summary (cumulative)",mode:"Tab session, not a visitor ID",session_id:x.id||"Unavailable",started_at_utc:iso(x.start),last_activity_utc:iso(x.last),entry_page:x.entry,referring_channel:x.channel,utm_source:x.utm.source,utm_medium:x.utm.medium,utm_campaign:x.utm.campaign,device_type:device,operating_system:os,browser_or_app:browser,browser_language:primaryLanguage(),site_language:x.language,page_views:String(x.pageViews),visible_seconds_estimate:String(x.visibleSeconds),project_clicks:String(x.projectClicks),pages_and_scroll:lines(x.pages,p=>p.views+" views; "+p.seconds+"s visible; max scroll "+p.depth+"%"),section_engagement:lines(x.sections,s=>s.views+" views; "+s.seconds+"s visible"),resume:"Preview exposures "+x.resume.views+"; preview visible "+x.resume.seconds+"s; download clicks "+x.resume.clicks+"; requests "+x.resume.requests,details_interactions:lines(x.details,v=>v.expanded+" expanded; "+v.collapsed+" collapsed"),video_engagement:lines(x.videos,v=>v.plays+" plays; "+v.seconds+"s foreground playback; max unique coverage "+v.coverage+"%; duration "+v.duration+"s; ended "+v.ended),link_clicks:lines(x.links,v=>String(v)),event_count:String(x.seq),recent_events_utc:x.trace.join("\n"),note:"Cumulative snapshot, not a guaranteed final session. Display time does not prove reading; download requests do not prove completion."};
+    const fields={_subject:"Portfolio | Session "+(x.id||iso(x.start)),_template:"table",event:"Session summary (cumulative)",mode:"Tab session, not a visitor ID",session_id:x.id||"Unavailable",started_at_utc:iso(x.start),last_activity_utc:iso(x.last),entry_page:x.entry,referring_channel:x.channel,utm_source:x.utm.source,utm_medium:x.utm.medium,utm_campaign:x.utm.campaign,device_type:device,operating_system:os,browser_or_app:browser,browser_language:primaryLanguage(),site_language_at_entry:x.language,language_switch_count:String(x.languageSwitches.length),language_switches:x.languageSwitches.map(v=>v.from+" -> "+v.to+" ("+v.at+")").join("\\n")||"None",final_site_language:x.finalLanguage||x.language,page_views:String(x.pageViews),visible_seconds_estimate:String(x.visibleSeconds),project_clicks:String(x.projectClicks),pages_and_scroll:lines(x.pages,p=>p.views+" views; "+p.seconds+"s visible; max scroll "+p.depth+"%"),section_engagement:lines(x.sections,s=>s.views+" views; "+s.seconds+"s visible"),resume:"Preview exposures "+x.resume.views+"; preview visible "+x.resume.seconds+"s; download clicks "+x.resume.clicks+"; requests "+x.resume.requests,details_interactions:lines(x.details,v=>v.expanded+" expanded; "+v.collapsed+" collapsed"),video_engagement:lines(x.videos,v=>v.plays+" plays; "+v.seconds+"s foreground playback; max unique coverage "+v.coverage+"%; duration "+v.duration+"s; ended "+v.ended),link_clicks:lines(x.links,v=>String(v)),event_count:String(x.seq),recent_events_utc:x.trace.join("\n"),note:"Cumulative snapshot, not a guaranteed final session. Display time does not prove reading; download requests do not prove completion."};
     if(transport(fields)){x.lastSent=x.seq;saveSession(x)}
   };
   const dedup=new Map();
