@@ -438,12 +438,6 @@ function updateRankingLink(language) {
 
 function setLanguage(language) {
   const selected = copy[language] ? language : "ko";
-  const previous = document.documentElement.lang || currentLanguage || "en";
-  if (previous !== selected) {
-    document.dispatchEvent(new CustomEvent("portfolio:language-change", {
-      detail: { from: previous, to: selected }
-    }));
-  }
   currentLanguage = selected;
   document.documentElement.lang = selected;
   elements.forEach((element) => {

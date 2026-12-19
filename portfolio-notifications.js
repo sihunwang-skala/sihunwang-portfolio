@@ -165,12 +165,17 @@
     }
     trace(x,type,detail,note);saveSession(x);return true;
   };
-  d.addEventListener("portfolio:language-change",e=>{
-    if(!running||!canTrack())return;
-    const from=e.detail?.from,to=e.detail?.to;
-    if(!from||!to||from===to)return;
-    record("Language switch","Site language",{from,to});
-  });
+  let observedLanguage=siteLanguage();
+  if(typeof w.MutationObserver==="function"){
+    const languageObserver=new w.MutationObserver(()=>{
+      const next=siteLanguage();
+      if(next===observedLanguage)return;
+      const previous=observedLanguage;
+      observedLanguage=next;
+      if(running&&canTrack())record("Language switch","Site language",{from:previous,to:next});
+    });
+    languageObserver.observe(d.documentElement,{attributes:true,attributeFilter:["lang"]});
+  }
   const summary=()=>{
     if(!running||!canTrack())return;
     const x=memorySession||readSession();if(!x||x.seq<=x.lastSent)return;
