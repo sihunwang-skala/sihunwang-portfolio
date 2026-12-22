@@ -87,6 +87,16 @@
   function translate(){
     finishTyping();
     const selected=lang();
+    document.querySelectorAll("[data-v2-video-en][data-v2-video-ko]").forEach(video=>{
+      const src=video.getAttribute("data-v2-video-"+selected);
+      if(src && video.dataset.languageVideoSrc!==src){
+        video.pause();
+        video.src=src;
+        video.dataset.languageVideoSrc=src;
+        video.load();
+      }
+      video.setAttribute("aria-label",selected==="en"?"HistoryCart orchestration demo, English, 6 minutes 3 seconds":"HistoryCart 오케스트레이션 데모, 한국어, 6분 23초");
+    });
     document.querySelectorAll("[data-v2-en][data-v2-ko]").forEach(el=>{
       const value=el.getAttribute("data-v2-"+selected);
       if(value===null)return;
