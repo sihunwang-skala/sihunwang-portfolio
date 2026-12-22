@@ -238,7 +238,7 @@
     const images=[...gallery.querySelectorAll("img")];
     let group=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(reduced||images.length!==4)return;
+    if(reduced||images.length!==4||slides.length<=images.length)return;
     window.setInterval(()=>{
       group=(group+1)%(slides.length/4);
       const next=slides.slice(group*4,group*4+4);
