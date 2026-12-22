@@ -228,7 +228,7 @@
     window.addEventListener("resize",queueHeroFit,{passive:true});
   }
 
-  // Rotate the AI Pitch Coach slide gallery in sets of four.
+  // Rotate the AI Pitch Coach gallery in pairs, keeping two slides visible together.
   document.querySelectorAll("[data-pitch-carousel]").forEach(gallery=>{
     const slides=[
       {src:"./assets/img/pitch-coach-slide-07.png",alt:"AI Pitch Coach slide 7"},
@@ -239,12 +239,12 @@
     if(gallery.dataset.carouselReady==="true")return;
     gallery.dataset.carouselReady="true";
     const images=[...gallery.querySelectorAll("img")];
-    let group=0;
+    let pair=0;
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(reduced||images.length!==4||slides.length<=images.length)return;
+    if(reduced||images.length!==2)return;
     window.setInterval(()=>{
-      group=(group+1)%(slides.length/4);
-      const next=slides.slice(group*4,group*4+4);
+      pair=(pair+1)%(slides.length/2);
+      const next=slides.slice(pair*2,pair*2+2);
       images.forEach((img,index)=>{
         img.classList.add("is-changing");
         window.setTimeout(()=>{
