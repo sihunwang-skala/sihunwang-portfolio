@@ -89,6 +89,8 @@
     const selected=lang();
     document.querySelectorAll("[data-v2-video-en][data-v2-video-ko]").forEach(video=>{
       const src=video.getAttribute("data-v2-video-"+selected);
+      const poster=video.getAttribute("data-v2-poster-"+selected);
+      if(poster && video.getAttribute("poster")!==poster) video.setAttribute("poster",poster);
       if(src && video.dataset.languageVideoSrc!==src){
         video.pause();
         video.src=src;
