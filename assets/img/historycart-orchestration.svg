@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 820" role="img" aria-labelledby="title desc">
+<title id="title">HistoryCart Task-aware, Model-aware Hybrid Orchestration</title>
+<desc id="desc">A custom orchestrator routes user requests to deterministic code, workflow, single agent, parallel multi-agent or adaptive multi-agent execution. A DAG scheduler manages dependencies and scoped tools, runtime adapters, validation and consent.</desc>
+<defs>
+ <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef3f9"/></linearGradient>
+ <style>
+ .h{font:700 25px Inter,Arial,sans-serif;fill:#172033}.sub{font:500 16px Inter,Arial,sans-serif;fill:#64748b}.k{font:700 15px Inter,Arial,sans-serif;letter-spacing:1.5px;fill:#64748b}.t{font:700 19px Inter,Arial,sans-serif;fill:#172033}.s{font:500 15px Inter,Arial,sans-serif;fill:#475569}.tiny{font:600 13px Inter,Arial,sans-serif;fill:#475569}
+ .box{stroke-width:2}.line{stroke:#94a3b8;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.dash{stroke-dasharray:7 7}
+ </style>
+</defs>
+<rect width="1600" height="820" rx="24" fill="url(#bg)"/>
+<text x="64" y="66" class="k">HISTORYCART / SYSTEM ARCHITECTURE</text>
+<text x="64" y="108" class="h">Task-aware, Model-aware Hybrid Orchestration</text>
+<text x="64" y="140" class="sub">Choose the lightest execution strategy that can reliably complete the task.</text>
+
+<rect x="64" y="190" width="230" height="104" rx="18" fill="#fff" stroke="#cbd5e1" class="box"/>
+<text x="179" y="230" text-anchor="middle" class="k">INPUT</text><text x="179" y="260" text-anchor="middle" class="t">User Request</text><text x="179" y="282" text-anchor="middle" class="s">Intent + constraints</text>
+<path d="M294 242H350" class="line"/>
+<rect x="356" y="180" width="260" height="124" rx="18" fill="#e0eaff" stroke="#6b8fd6" class="box"/>
+<text x="486" y="220" text-anchor="middle" class="k">CUSTOM ORCHESTRATOR</text><text x="486" y="251" text-anchor="middle" class="t">Semantic Router</text><text x="486" y="277" text-anchor="middle" class="s">Task + model-aware policy</text>
+<path d="M616 242H674" class="line"/>
+<rect x="680" y="174" width="850" height="340" rx="22" fill="#fff" stroke="#cbd5e1" class="box"/>
+<text x="716" y="212" class="k">EXECUTION STRATEGY SELECTION</text>
+<rect x="714" y="238" width="238" height="100" rx="14" fill="#e6f4ed" stroke="#6da98a" class="box"/>
+<text x="833" y="273" text-anchor="middle" class="t">Deterministic Code</text><text x="833" y="300" text-anchor="middle" class="s">Fixed rules and calculations</text>
+<rect x="974" y="238" width="238" height="100" rx="14" fill="#e8efff" stroke="#7b98d4" class="box"/>
+<text x="1093" y="273" text-anchor="middle" class="t">Workflow</text><text x="1093" y="300" text-anchor="middle" class="s">Known sequence of steps</text>
+<rect x="1234" y="238" width="258" height="100" rx="14" fill="#e8efff" stroke="#7b98d4" class="box"/>
+<text x="1363" y="273" text-anchor="middle" class="t">Single Agent</text><text x="1363" y="300" text-anchor="middle" class="s">One specialist or generalist</text>
+<rect x="844" y="370" width="280" height="100" rx="14" fill="#f0eafe" stroke="#a48bd8" class="box"/>
+<text x="984" y="405" text-anchor="middle" class="t">Parallel Multi-Agent</text><text x="984" y="432" text-anchor="middle" class="s">Independent tasks concurrently</text>
+<rect x="1150" y="370" width="342" height="100" rx="14" fill="#f0eafe" stroke="#a48bd8" class="box"/>
+<text x="1321" y="405" text-anchor="middle" class="t">Adaptive Multi-Agent</text><text x="1321" y="432" text-anchor="middle" class="s">Delegate from intermediate findings</text>
+<path d="M1105 514V552" class="line"/>
+<rect x="356" y="560" width="1174" height="126" rx="20" fill="#eaf0f7" stroke="#8da2bc" class="box"/>
+<text x="390" y="596" class="k">EXECUTION CONTROL PLANE</text>
+<rect x="390" y="615" width="210" height="48" rx="10" fill="#fff" stroke="#cbd5e1"/><text x="495" y="645" text-anchor="middle" class="t">DAG Planner + Scheduler</text>
+<rect x="620" y="615" width="180" height="48" rx="10" fill="#fff" stroke="#cbd5e1"/><text x="710" y="645" text-anchor="middle" class="t">Tool Guard</text>
+<rect x="820" y="615" width="190" height="48" rx="10" fill="#fff" stroke="#cbd5e1"/><text x="915" y="645" text-anchor="middle" class="t">Run Budgets</text>
+<rect x="1030" y="615" width="210" height="48" rx="10" fill="#fff" stroke="#cbd5e1"/><text x="1135" y="645" text-anchor="middle" class="t">Retry + Fallback</text>
+<rect x="1260" y="615" width="230" height="48" rx="10" fill="#fff" stroke="#cbd5e1"/><text x="1375" y="645" text-anchor="middle" class="t">Validation + Consent</text>
+<path d="M356 622H310V392H179V296" class="line dash"/>
+<text x="64" y="368" class="k">WORKER POOL</text>
+<rect x="64" y="392" width="230" height="128" rx="16" fill="#fff" stroke="#cbd5e1" class="box"/>
+<text x="179" y="430" text-anchor="middle" class="t">13 Agent / LLM Roles</text><text x="179" y="458" text-anchor="middle" class="s">7 specialist roles</text><text x="179" y="484" text-anchor="middle" class="s">Dynamic composition</text>
+<path d="M486 304V526H600V560" class="line"/>
+<text x="64" y="585" class="k">RUNTIME ADAPTER</text>
+<rect x="64" y="610" width="230" height="76" rx="14" fill="#fff" stroke="#cbd5e1" class="box"/>
+<text x="179" y="641" text-anchor="middle" class="t">Claude Agent SDK</text><text x="179" y="665" text-anchor="middle" class="s">or OpenAI Responses API</text>
+<path d="M294 648H350" class="line"/>
+<text x="64" y="752" class="sub">Observable execution traces expose routing, delegation, tool calls, validation, tokens and cost.</text>
+<text x="1530" y="752" text-anchor="end" class="tiny">Custom orchestration layer built in code</text>
+</svg>
