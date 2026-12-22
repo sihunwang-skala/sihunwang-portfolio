@@ -225,6 +225,34 @@
     window.addEventListener("resize",queueHeroFit,{passive:true});
   }
 
+  // Rotate the AI Pitch Coach slide gallery in pairs, keeping two slides visible.
+  document.querySelectorAll("[data-pitch-carousel]").forEach(gallery=>{
+    const slides=[
+      {src:"./assets/img/pitch-coach-slide-07.png",alt:"AI Pitch Coach slide 7"},
+      {src:"./assets/img/pitch-coach-slide-14.png",alt:"AI Pitch Coach slide 14"},
+      {src:"./assets/img/pitch-coach-slide-27.png",alt:"AI Pitch Coach slide 27"},
+      {src:"./assets/img/pitch-coach-slide-30.png",alt:"AI Pitch Coach slide 30"}
+    ];
+    if(gallery.dataset.carouselReady==="true")return;
+    gallery.dataset.carouselReady="true";
+    const images=[...gallery.querySelectorAll("img")];
+    let pair=0;
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reduced||images.length!==2)return;
+    window.setInterval(()=>{
+      pair=(pair+1)%(slides.length/2);
+      const next=slides.slice(pair*2,pair*2+2);
+      images.forEach((img,index)=>{
+        img.classList.add("is-changing");
+        window.setTimeout(()=>{
+          img.src=next[index].src;
+          img.alt=next[index].alt;
+          img.classList.remove("is-changing");
+        },180);
+      });
+    },4500);
+  });
+
   // Two explicit, language-specific line breaks are rendered directly.
   // Responsive CSS controls readable font size without shrinking below 20px.
 
