@@ -108,8 +108,8 @@ html[data-theme="dark"] body.v2-page .v2-resume-preview [data-resume-viewer] .re
 </style>
 <style id="experience-bold-only">
 /* Experience keywords use bold typography only, on both the homepage section and full page. */
-html.hl-js body.v2-home #experience strong.keyword,
-body.v2-home #experience strong.keyword {
+html.hl-js body.v2-home #experience strong.keyword:not(.ref-brief strong.keyword),
+body.v2-home #experience strong.keyword:not(.ref-brief strong.keyword) {
   color:inherit!important;
   font-weight:750!important;
   background:none!important;
