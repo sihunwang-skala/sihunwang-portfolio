@@ -26,14 +26,52 @@
 #proj-historycart .historycart-architecture{background:#fff}
 #proj-historycart .historycart-architecture img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;transform:scale(1.38);transform-origin:center center}
 @media(max-width:700px){#proj-historycart .historycart-media-grid{grid-template-columns:1fr;height:auto;min-height:0}#proj-historycart .historycart-demo,#proj-historycart .historycart-architecture{aspect-ratio:16/9}#proj-historycart .historycart-demo video,#proj-historycart .historycart-architecture img{height:100%}}
-/* AI Pitch Coach media uses the same full-width landscape frame as HistoryCart. */
-#proj-interview .v2-project-media.pitch-slides-preview{display:block!important;justify-self:stretch;width:100%!important;max-width:none!important;min-width:0;height:min(57vw,450px)!important;min-height:310px;margin:0!important;padding:0;overflow:hidden;border-radius:12px;background:#f2f4f7}
-#proj-interview .pitch-slide-grid{display:grid!important;width:100%!important;height:100%!important;max-width:none!important;box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:8px;padding:8px;min-height:0}
-#proj-interview .pitch-slide-grid img{display:block;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:auto;object-fit:cover;background:#fff;border:1px solid #e3e7ed;opacity:1;transition:opacity .35s ease}
-#proj-interview .pitch-slide-grid img.is-changing{opacity:0}
-@media(max-width:700px){#proj-interview .v2-project-media.pitch-slides-preview{height:min(92vw,560px)!important;min-height:0;aspect-ratio:auto}#proj-interview .pitch-slide-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:5px;padding:5px}}
-@media(prefers-reduced-motion:reduce){#proj-interview .pitch-slide-grid img{transition:none}}
-#proj-interview .pitch-slides-caption{display:block;padding:7px 14px;font-size:.86rem;font-weight:700;color:#2257d8}
+/* AI Pitch Coach: the media frame itself is a two-column grid, so both slides fill the full landscape area. */
+#proj-interview .v2-project-media.pitch-slides-preview{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ align-items:stretch!important;
+ justify-items:stretch!important;
+ gap:8px!important;
+ width:100%!important;
+ max-width:none!important;
+ min-width:0!important;
+ height:min(57vw,450px)!important;
+ min-height:310px!important;
+ margin:0!important;
+ padding:8px!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
+ border-radius:12px!important;
+ background:#f2f4f7!important;
+}
+#proj-interview .v2-project-media.pitch-slides-preview>img{
+ display:block!important;
+ position:static!important;
+ float:none!important;
+ width:100%!important;
+ height:100%!important;
+ min-width:0!important;
+ min-height:0!important;
+ max-width:none!important;
+ max-height:none!important;
+ margin:0!important;
+ padding:0!important;
+ object-fit:cover!important;
+ object-position:center!important;
+ transform:none!important;
+ border:0!important;
+ border-radius:4px;
+}
+@media(max-width:700px){
+ #proj-interview .v2-project-media.pitch-slides-preview{
+  height:min(92vw,560px)!important;
+  min-height:0!important;
+  gap:5px!important;
+  padding:5px!important;
+ }
+}
 </style>
 <script src="./portfolio-notifications.js?v=20261223-historycart-v2" defer></script>
 </head>
@@ -80,10 +118,8 @@
 
 <article class="v2-project-card v2-project-case" id="proj-interview">
 <div class="v2-project-media pitch-slides-preview">
-<div class="pitch-slide-grid">
 <img src="./assets/img/pitch-coach-slide-07.png" alt="AI Pitch Coach slide 7" loading="lazy">
 <img src="./assets/img/pitch-coach-slide-14.png" alt="AI Pitch Coach slide 14" loading="lazy">
-</div>
 </div>
 <div class="v2-project-card-text"><p class="v2-tagline">MULTI-AGENT / REAL-TIME VOICE Q&amp;A</p><h3><a href="./projects/#proj-interview">AI Pitch Coach</a></h3><p data-v2-en="Team project with SK AX and SKT industry practitioners: AI presentation rehearsal and evidence-based feedback. My contribution: real-time voice Q&amp;A and evaluation with six parallel evaluator agents, adaptive follow-ups and rule-based orchestration." data-v2-ko="SK AX, SKT 현업자와 진행한 팀 프로젝트. 발표 리허설 및 근거 기반 AI 피드백 서비스. 담당: 6개 병렬 평가위원 Agent, 답변 기반 꼬리질문, 규칙 기반 Orchestration을 활용한 실시간 음성 Q&amp;A 및 평가.">Team project with SK AX and SKT industry practitioners: AI presentation rehearsal and evidence-based feedback. My contribution: real-time voice Q&amp;A and evaluation with six parallel evaluator agents, adaptive follow-ups and rule-based orchestration.</p><span class="v2-project-outcome" data-v2-en="Python, WebSocket, OpenAI STT / TTS, Parallel Multi-Agent" data-v2-ko="Python, WebSocket, OpenAI STT / TTS, Parallel Multi-Agent">Python, WebSocket, OpenAI STT / TTS, Parallel Multi-Agent</span><div class="v2-project-links"><a href="https://github.com/sihunwang-skala/ai-pitch-coach" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://github.com/sihunwang-skala/ai-pitch-coach/blob/develop/docs/slides/presentation.pdf" target="_blank" rel="noopener noreferrer" data-v2-en="Slide Deck (PDF)" data-v2-ko="발표 자료 (PDF)">Slide Deck (PDF)</a><a href="https://github.com/sihunwang-skala/ai-pitch-coach/tree/develop/ai/qa-lab" target="_blank" rel="noopener noreferrer" data-v2-en="My Contribution" data-v2-ko="담당 개발">My Contribution</a></div></div>
 </article>
