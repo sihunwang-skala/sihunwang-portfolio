@@ -57,7 +57,7 @@
   const path=l.pathname.replace(/^\/sihunwang-portfolio\//,"").replace(/index\.html$/,"").replace(/\/$/,"");
   const page=pages[path||"home"]||"Portfolio";
   const projects={
-    "proj-health":"Health Agent","proj-l10n":"L10n Quality Agent","proj-pipeline":"Data Automation Pipeline","proj-interview":"AI Pitch Coach","proj-lightweight-cnn":"Lightweight Neural Networks","proj-usage":"AI Usage Bar"
+    "proj-health":"Health Agent","proj-l10n":"L10n Quality Agent","proj-historycart":"HistoryCart / Personal Grocery Agent","proj-pipeline":"Data Automation Pipeline","proj-interview":"AI Pitch Coach","proj-lightweight-cnn":"Lightweight Neural Networks","proj-usage":"AI Usage Bar"
   };
 
   const ua=n.userAgent||"";
@@ -89,6 +89,7 @@
     if(url.hostname==="github.com"){
       const p=url.pathname.toLowerCase();
       if(p.startsWith("/sihunwang-skala/ai-pitch-coach")||p.startsWith("/sihunwang-skala/realtime-mock-interview"))return projects["proj-interview"];
+      if(p.startsWith("/sihunwang-skala/historycart-deep-agent")||p.startsWith("/sihunwang-skala/grocery-agent-py"))return projects["proj-historycart"];
       if(p.startsWith("/sihunwang-skala/ai-usage-bar"))return projects["proj-usage"];
       if(p.startsWith("/sihunwang-skala/l10n-quality-agent"))return projects["proj-l10n"];
       if(p.startsWith("/sihunwang-skala/health-coach-multi-agent"))return projects["proj-health"];
@@ -252,9 +253,9 @@
     if(running&&canTrack()&&s.playing&&!v.paused&&!v.ended&&!v.seeking&&d.visibilityState!=="hidden"){if(s.started===null)s.started=nowMs()}
     else sampleVideo(v,s);
   };
-  const bindVideos=()=>d.querySelectorAll("#proj-interview video").forEach(v=>{
+  const bindVideos=()=>d.querySelectorAll("#proj-historycart video, #proj-interview video").forEach(v=>{
     if(videoStates.has(v))return;
-    const s={label:"AI Pitch Coach demo",playing:false,started:null,hasPlayed:false,coverage:0,duration:0};videoStates.set(v,s);
+    const s={label:v.closest("#proj-historycart")?"HistoryCart 6:03 Orchestration Demo":"AI Pitch Coach demo",playing:false,started:null,hasPlayed:false,coverage:0,duration:0};videoStates.set(v,s);
     v.addEventListener("play",()=>{if(!running||!canTrack())return;s.hasPlayed=true;record("Video played",s.label)});
     v.addEventListener("playing",()=>{if(!running||!canTrack())return;s.hasPlayed=true;s.playing=true;syncVideo(v,s)});
     for(const ev of ["pause","waiting","seeking","ended","emptied"])v.addEventListener(ev,()=>{s.playing=false;sampleVideo(v,s);if(ev==="ended"&&s.hasPlayed)record("Video ended",s.label)});
