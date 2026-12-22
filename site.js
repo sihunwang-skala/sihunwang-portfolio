@@ -137,6 +137,9 @@
             );
           }
         }
+      }else if(el.tagName==="IMG"){
+        el.setAttribute("src",value);
+        el.setAttribute("alt",selected==="en"?"HistoryCart orchestration architecture":"HistoryCart 오케스트레이션 아키텍처");
       }else{
         el.textContent=value;
       }
