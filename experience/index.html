@@ -20,16 +20,22 @@
 <script src="./highlight.js?v=20261123-on-scroll" defer></script>
 <script src="./portfolio-notifications.js?v=20261223-historycart-v1" defer></script>
 <style id="experience-keyword-emphasis">
+/* Experience uses typographic emphasis only: no marker, fill, or reveal animation. */
+html.hl-js body.v2-section-page[data-v2-page="experience"] strong.keyword,
+html[data-theme="dark"] body.v2-section-page[data-v2-page="experience"] strong.keyword,
 body.v2-section-page[data-v2-page="experience"] strong.keyword{
-  color:inherit;
-  font-weight:750;
-  background:none!important;
-  padding:0;
-  border-radius:0;
+  color:inherit!important;
+  font-weight:750!important;
+  background:transparent!important;
+  background-image:none!important;
+  background-size:0!important;
+  transition:none!important;
+  padding:0!important;
+  border-radius:0!important;
   box-decoration-break:slice;
   -webkit-box-decoration-break:slice;
 }
-body.v2-section-page[data-v2-page="experience"] html.hl-js strong.keyword{background:none!important}
+body.v2-section-page[data-v2-page="experience"] .v2-inner{max-width:none}
 </style>
 </head>
 <body class="v2-page v2-about v2-section-page" data-v2-page="experience">
