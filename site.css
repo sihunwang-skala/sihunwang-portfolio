@@ -2123,3 +2123,12 @@ body.v2-home .v2-long-section .v2-project-grid > .v2-project-card:last-child{
   body.v2-page .v2-sidebar .v2-controls{display:none}
   body.v2-home .v2-long-section{scroll-margin-top:58px}
 }
+
+/* HistoryCart: retain the Health Coach media rectangle and split its interior. */
+.historycart-media-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;height:min(57vw,450px);min-height:310px;max-width:none;overflow:hidden;border-radius:12px;background:#f3f6fa}
+.historycart-media-grid .historycart-demo,.historycart-media-grid .historycart-architecture{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;margin:0;overflow:hidden;border-radius:8px}
+.historycart-media-grid .historycart-demo{background:#101820}
+.historycart-media-grid .historycart-demo video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#101820}
+.historycart-media-grid .historycart-architecture{background:#fff}
+.historycart-media-grid .historycart-architecture img{display:block;width:100%;height:100%;max-width:none;object-fit:contain}
+@media(max-width:700px){.historycart-media-grid{grid-template-columns:1fr;height:auto;min-height:0}.historycart-media-grid .historycart-demo,.historycart-media-grid .historycart-architecture{aspect-ratio:16/9}.historycart-media-grid .historycart-demo video,.historycart-media-grid .historycart-architecture img{height:100%}}
