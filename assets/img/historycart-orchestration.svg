@@ -4,9 +4,9 @@
 <defs>
 <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#111"/></marker>
 <style>
-.t{font-family:Arial,sans-serif;font-size:14.5px;font-weight:700;fill:#111}
-.s{font-family:Arial,sans-serif;font-size:13px;font-weight:400;fill:#1d2a38}
-.k{font-family:Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#3f3485}
+.t{font-family:Inter,'Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14.5px;font-weight:700;fill:#111}
+.s{font-family:Inter,'Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:400;fill:#1d2a38}
+.k{font-family:Inter,'Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12.5px;font-weight:700;fill:#3f3485}
 .n{fill:#fff;stroke:#111;stroke-width:1.5}
 .llm{fill:#c8d9ee;stroke:#111;stroke-width:1.5}
 .code{fill:#cfe8d8;stroke:#111;stroke-width:1.5}
