@@ -106,6 +106,22 @@ html[data-theme="dark"] body.v2-page .v2-resume-preview [data-resume-viewer] .re
  body.v2-page .v2-resume-preview [data-resume-viewer].resume-dragging .resume-document-page{cursor:grabbing;user-select:none}
 }
 </style>
+<style id="experience-bold-only">
+/* Experience keywords use bold typography only, on both the homepage section and full page. */
+html.hl-js body.v2-home #experience strong.keyword,
+body.v2-home #experience strong.keyword {
+  color:inherit!important;
+  font-weight:750!important;
+  background:none!important;
+  background-image:none!important;
+  background-size:0 0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  transition:none!important;
+}
+</style>
 </head>
 <body class="v2-page v2-home v2-about v2-section-page v2-projects v2-resume" data-v2-page="home">
 <a class="skip-link" href="#main">Skip to main content</a>
