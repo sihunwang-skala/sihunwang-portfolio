@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 900" role="img" aria-labelledby="title desc">
+<title id="title">HistoryCart Full Architecture</title>
+<desc id="desc">README grocery-agent-py section 1.1 rendered from its Mermaid flowchart, preserving its nodes and directed relationships.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#596579"/></marker>
+<style>
+text{font-family:Inter,'Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#17202a}
+.n{stroke:#68778b;stroke-width:1.6;rx:12}.base{fill:#fff}.router{fill:#e8efff;stroke:#7894c9}.agent{fill:#eee8ff;stroke:#9b85ce}.tool{fill:#e6f3eb;stroke:#7da78d}.runtime{fill:#fff0dc;stroke:#c69b62}.human{fill:#f8e5e5;stroke:#c88c8c}
+.t{font-size:16px;font-weight:650;text-anchor:middle}.s{font-size:13px;font-weight:500;text-anchor:middle}.k{font-size:13px;font-weight:750;letter-spacing:1.1px;fill:#667085}
+.e{fill:none;stroke:#596579;stroke-width:1.8;marker-end:url(#a)}.d{fill:none;stroke:#8793a5;stroke-width:1.7;stroke-dasharray:6 5;marker-end:url(#a)}
+.g{fill:#f8faff;stroke:#9aadd0;stroke-width:1.7;stroke-dasharray:7 5;rx:18}.gt{font-size:17px;font-weight:700;fill:#465d8b}
+</style></defs>
+<rect width="1000" height="900" rx="18" fill="#fff"/>
+<text x="28" y="30" class="k">HISTORYCART / README 1.1 FULL ARCHITECTURE</text>
+
+<!-- UI -> API -> Semantic Router -->
+<rect class="n base" x="390" y="48" width="220" height="48"/><text class="t" x="500" y="77">React UI / Admin Console</text>
+<path class="e" d="M500 96V122"/>
+<rect class="n base" x="410" y="125" width="180" height="44"/><text class="t" x="500" y="153">FastAPI / SSE</text>
+<path class="e" d="M500 169V204"/>
+
+<!-- Custom Orchestrator: exact internal sequence -->
+<rect class="g" x="335" y="188" width="330" height="286"/>
+<text class="gt" x="355" y="214">Custom Orchestrator</text>
+<rect class="n router" x="405" y="225" width="190" height="40"/><text class="t" x="500" y="251">Semantic Router</text>
+<path class="e" d="M500 265V282"/>
+<rect class="n router" x="405" y="284" width="190" height="40"/><text class="t" x="500" y="310">Strategy Selector</text>
+<path class="e" d="M500 324V341"/>
+<rect class="n router" x="405" y="343" width="190" height="40"/><text class="t" x="500" y="369">Planner / DAG Scheduler</text>
+<path class="e" d="M500 383V400"/>
+<rect class="n tool" x="405" y="402" width="190" height="40"/><text class="t" x="500" y="428">Validation</text>
+<path class="e" d="M500 442V457"/>
+<rect class="n human" x="405" y="459" width="190" height="40"/><text class="t" x="500" y="485">Consent Gate</text>
+
+<!-- Scheduler to five strategies -->
+<text class="k" x="28" y="530">EXECUTION STRATEGIES</text>
+<path class="e" d="M500 383V514H100V550"/>
+<path class="e" d="M500 514H300V550"/>
+<path class="e" d="M500 514V550"/>
+<path class="e" d="M500 514H700V550"/>
+<path class="e" d="M500 514H900V550"/>
+<rect class="n tool" x="20" y="552" width="160" height="52"/><text class="t" x="100" y="583">Deterministic Code</text>
+<rect class="n router" x="220" y="552" width="160" height="52"/><text class="t" x="300" y="583">Workflow</text>
+<rect class="n agent" x="420" y="552" width="160" height="52"/><text class="t" x="500" y="583">Single Agent</text>
+<rect class="n agent" x="620" y="552" width="160" height="52"/><text class="t" x="700" y="583">Parallel Multi-Agent</text>
+<rect class="n agent" x="820" y="552" width="160" height="52"/><text class="t" x="900" y="583">Adaptive Multi-Agent</text>
+
+<!-- WF, ONE, PAR, ADA -> worker pool -->
+<path class="e" d="M300 604V630H500V650"/>
+<path class="e" d="M500 604V650"/>
+<path class="e" d="M700 604V630H500"/>
+<path class="e" d="M900 604V630H500"/>
+<rect class="n agent" x="365" y="652" width="270" height="54"/><text class="t" x="500" y="676">13 Agent / LLM Roles</text><text class="s" x="500" y="694">Worker Pool</text>
+
+<!-- Worker -> Scoped Tools -> Data -->
+<path class="e" d="M500 706V728"/>
+<rect class="n tool" x="390" y="730" width="220" height="44"/><text class="t" x="500" y="758">Scoped Tools</text>
+<path class="e" d="M500 774V796"/>
+<rect class="n base" x="350" y="798" width="300" height="54"/><text class="t" x="500" y="821">Purchase History / Memory</text><text class="s" x="500" y="840">Products / Reference Data</text>
+
+<!-- Worker -> Runtime Adapter -> provider runtimes -->
+<path class="e" d="M635 679H720V700"/>
+<rect class="n runtime" x="670" y="702" width="300" height="48"/><text class="t" x="820" y="731">Runtime Adapter</text>
+<path class="e" d="M820 750V770H735V790"/>
+<path class="e" d="M820 770H915V790"/>
+<rect class="n runtime" x="660" y="792" width="150" height="56"/><text class="t" x="735" y="815">Claude Agent SDK</text><text class="s" x="735" y="834">(Default)</text>
+<rect class="n runtime" x="840" y="792" width="150" height="56"/><text class="t" x="915" y="824">OpenAI Responses API</text>
+
+<!-- Consent Gate -> output -->
+<path class="e" d="M595 479H730V515"/>
+<rect class="n base" x="730" y="517" width="220" height="48"/><text class="t" x="840" y="547">Response / Shopping Cart</text>
+
+<!-- Execution Trace dotted feedback to UI -->
+<rect class="n base" x="28" y="230" width="205" height="48"/><text class="t" x="130" y="259">Execution Trace</text>
+<path class="d" d="M335 230H250V254H233"/>
+<path class="d" d="M130 230V72H390"/>
+</svg>
